@@ -10,6 +10,12 @@ export abstract class Parser {
 
   readonly readonly: boolean = false
 
+  /**
+   * Whether loading a file spawns a child process.
+   * Such files are loaded one at a time rather than in parallel.
+   */
+  readonly spawnsProcess: boolean = false
+
   constructor(
     public readonly languageIds: string[],
     public readonly supportedExts: string,

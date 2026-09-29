@@ -1,11 +1,16 @@
 import { TextDocument, Position, Range, ExtensionContext, workspace } from 'vscode'
+import { sortBy } from 'lodash'
 import { Global } from './Global'
 import { RewriteKeyContext } from './types'
 import { Config } from './Config'
 import { Loader } from './loaders/Loader'
 import { ScopeRange } from '~/frameworks'
 import { regexFindKeys } from '~/utils'
+import { QUOTE_SYMBOLS } from '~/meta'
 import { KeyInDocument, CurrentFile, Analyst } from '~/core'
+
+// a quoted string that looks like a dotted keypath, e.g. "pages.wallet.title"
+const KEY_LITERAL_REGEX = /(['"`])([\w\-/:[\]]+(?:\.[\w\-/:[\]]+)+)\1/
 
 export interface KeyUsages {
   type: 'code'| 'locale'
@@ -48,6 +53,133 @@ export class KeyDetector {
         }
       }
     }
+
+    // fall back to a plain string literal that is an existing key,
+    // e.g. `const text: TranslationKey = enabled ? "pages.a.on" : "pages.a.off"`
+    // (not for completion, where `dotEnding` expects a partial key)
+    if (!dotEnding && Config.usageDetectKeyLiterals) {
+      const range = document.getWordRangeAtPosition(position, KEY_LITERAL_REGEX)
+      if (range) {
+        const literal = document.getText(range).slice(1, -1)
+        const key = KeyDetector.resolveKeyLiteral(literal, document.uri.fsPath)
+        if (key)
+          return { range, key }
+      }
+    }
+  }
+
+  /**
+   * Resolve the content of a string literal to an existing key, if it is one.
+   */
+  static resolveKeyLiteral(literal: string, filepath?: string): string | undefined {
+    const keys = Analyst.getNormalizedKeySet()
+    if (!keys.size)
+      return
+
+    const key = CurrentFile.loader.rewriteKeys(literal, 'reference', { targetFile: filepath })
+    if (keys.has(Analyst.normalizeKey(key)))
+      return key
+
+    const defaultNamespace = Config.defaultNamespace
+    if (defaultNamespace) {
+      const namespaced = `${defaultNamespace}.${key}`
+      if (keys.has(Analyst.normalizeKey(namespaced)))
+        return namespaced
+    }
+  }
+
+  /**
+   * Find string literals that are existing keys but are not matched by the usage regexes,
+   * e.g. keys assigned to variables, passed around as props or stored in maps.
+   */
+  static getKeyLiterals(text: string, found: KeyInDocument[], filepath?: string): KeyInDocument[] {
+    const starts = new Set(found.map(k => k.start))
+    const literals: KeyInDocument[] = []
+
+    const reg = new RegExp(KEY_LITERAL_REGEX.source, 'g')
+    let match: RegExpExecArray | null
+    // eslint-disable-next-line no-cond-assign
+    while (match = reg.exec(text)) {
+      const start = match.index + 1
+      if (starts.has(start))
+        continue
+
+      const key = KeyDetector.resolveKeyLiteral(match[2], filepath)
+      if (!key)
+        continue
+
+      literals.push({
+        key,
+        start,
+        end: start + match[2].length,
+        quoted: true,
+      })
+    }
+
+    return literals
+  }
+
+  /**
+   * The detected key at a position, resolved the same way as for annotations and
+   * usage scanning (namespaces, scopes, `withPrefix`, key literals, custom regexes).
+   * Falls back to matching the usage regexes around the position.
+   */
+  static getKeyAt(document: TextDocument, position: Position): KeyInDocument | undefined {
+    const offset = document.offsetAt(position)
+    const found = KeyDetector.getKeys(document).find(k => k.start <= offset && offset <= k.end)
+    if (found)
+      return found
+
+    const keyRange = KeyDetector.getKeyRange(document, position)
+    if (!keyRange?.key)
+      return
+
+    // locate the key text inside the match, e.g. `pages.a` in `t("pages.a")`
+    const key = keyRange.key
+    const text = document.getText(keyRange.range)
+    const matchStart = document.offsetAt(keyRange.range.start)
+    const index = text.lastIndexOf(key)
+    const start = index >= 0 ? matchStart + index : matchStart
+    const end = index >= 0 ? start + key.length : document.offsetAt(keyRange.range.end)
+    return {
+      key,
+      start,
+      end,
+      quoted: QUOTE_SYMBOLS.includes(document.getText().charAt(start - 1)),
+    }
+  }
+
+  static isLocaleFile(document: TextDocument) {
+    const filepath = document.uri.fsPath
+    return CurrentFile.loader.files.some(f => f?.filepath === filepath)
+  }
+
+  /**
+   * The key defined on the line of `position` in a locale file, including its namespace.
+   * `start`/`end` cover the key name when it can be located, otherwise the value.
+   */
+  static getLocaleKeyAt(document: TextDocument, position: Position): KeyInDocument | undefined {
+    const usages = KeyDetector.getUsages(document, CurrentFile.loader, true)
+    if (usages?.type !== 'locale')
+      return
+
+    const line = position.line
+    const match = usages.keys.find(k => (k.line ?? document.positionAt(k.start).line) === line)
+    if (!match)
+      return
+
+    const key = usages.namespace ? `${usages.namespace}.${match.key}` : match.key
+
+    // prefer the key name, e.g. `"title"` in `"title": "Hello"` or `title: Hello`
+    const lineText = document.lineAt(line).text
+    const keyName = /^(\s*)(['"]?)([^'":]+)\2\s*:/.exec(lineText)
+    if (keyName) {
+      const lineOffset = document.offsetAt(new Position(line, 0))
+      const start = lineOffset + keyName[1].length + keyName[2].length
+      return { ...match, key, start, end: start + keyName[3].length }
+    }
+
+    return { ...match, key }
   }
 
   static getKey(document: TextDocument, position: Position, dotEnding?: boolean) {
@@ -83,11 +215,33 @@ export class KeyDetector {
   static init(ctx: ExtensionContext) {
     workspace.onDidChangeTextDocument(
       (e) => {
-        delete this._get_keys_cache[e.document.uri.fsPath]
+        this.invalidateKeysCacheOf(e.document.uri.fsPath)
       },
       null,
       ctx.subscriptions,
     )
+    // detected keys depend on the existing keys (key literals, `ignoreMissingKeys`)
+    CurrentFile.loader.onDidChange(
+      () => this.invalidateKeysCache(),
+      null,
+      ctx.subscriptions,
+    )
+    // only keep keys of open documents, so the cache does not grow unbounded
+    workspace.onDidCloseTextDocument(
+      (doc) => {
+        this.invalidateKeysCacheOf(doc.uri.fsPath)
+      },
+      null,
+      ctx.subscriptions,
+    )
+  }
+
+  static invalidateKeysCacheOf(filepath: string) {
+    delete this._get_keys_cache[filepath]
+  }
+
+  static invalidateKeysCache() {
+    this._get_keys_cache = {}
   }
 
   private static _get_keys_cache: Record<string, KeyInDocument[]> = {}
@@ -120,7 +274,13 @@ export class KeyDetector {
     const allRegs = withPrefixRegs.length ? [...regs, ...withPrefixRegs] : regs
 
     const keys = regexFindKeys(text, allRegs, dotEnding, rewriteContext, scopes)
-    const resolvedKeys = KeyDetector.resolveWithPrefixKeys(text, keys)
+    let resolvedKeys = KeyDetector.resolveWithPrefixKeys(text, keys)
+
+    if (Config.usageDetectKeyLiterals && !dotEnding) {
+      const literals = KeyDetector.getKeyLiterals(text, resolvedKeys, filepath || undefined)
+      if (literals.length)
+        resolvedKeys = sortBy([...resolvedKeys, ...literals], k => k.start)
+    }
 
     if (!Config.ignoreMissingKeys) {
       if (filepath)
@@ -128,7 +288,7 @@ export class KeyDetector {
       return resolvedKeys
     }
 
-    const allKeys = new Set(CurrentFile.loader.keys.map(i => Analyst.normalizeKey(i)))
+    const allKeys = Analyst.getNormalizedKeySet()
     const filteredKeys = resolvedKeys.filter(({ key }) => allKeys.has(Analyst.normalizeKey(key)))
 
     if (filepath)

@@ -16,6 +16,7 @@ import { Config } from './Config'
 import { DirStructure, OptionalFeatures, KeyStyle } from './types'
 import { LocaleLoader } from './loaders/LocaleLoader'
 import { Analyst } from './Analyst'
+import { KeyDetector } from './KeyDetector'
 import { Telemetry, TelemetryKey } from './Telemetry'
 import i18n from '~/i18n'
 import { Log, getExtOfLanguageId, normalizeUsageMatchRegex } from '~/utils'
@@ -54,6 +55,7 @@ export class Global {
   // #region framework settings
   static resetCache() {
     this._cacheUsageMatchRegex = {}
+    KeyDetector.invalidateKeysCache()
   }
 
   private static _cacheUsageMatchRegex: Record<string, RegExp[]> = {}
@@ -69,13 +71,15 @@ export class Global {
       return this._cacheUsageMatchRegex.custom
     }
     else {
-      const key = `${languageId}_${filepath}`
-      if (!this._cacheUsageMatchRegex[key]) {
-        this._cacheUsageMatchRegex[key] = normalizeUsageMatchRegex([
-          ...this.enabledFrameworks.flatMap(f => f.getUsageMatchRegex(languageId, filepath)),
-          ...Config._regexUsageMatchAppend,
-        ])
-      }
+      const sources = [
+        ...this.enabledFrameworks.flatMap(f => f.getUsageMatchRegex(languageId, filepath)),
+        ...Config._regexUsageMatchAppend,
+      ]
+      // cache by the resolved sources rather than by file path,
+      // so the regexes are compiled once instead of once per scanned file
+      const key = sources.map(String).join('\n')
+      if (!this._cacheUsageMatchRegex[key])
+        this._cacheUsageMatchRegex[key] = normalizeUsageMatchRegex(sources as (string | RegExp)[])
       return this._cacheUsageMatchRegex[key]
     }
   }
@@ -194,6 +198,15 @@ export class Global {
   static getDocumentSelectors() {
     return this.enabledFrameworks
       .flatMap(f => f.languageIds)
+      .map(id => ({ scheme: 'file', language: id }))
+  }
+
+  /**
+   * Selectors for code files and locale files, e.g. for navigating between keys and their usages.
+   */
+  static getDocumentSelectorsWithLocales() {
+    const localeIds = [...this.enabledParsers.flatMap(p => p.annotationLanguageIds), 'jsonc']
+    return uniq([...this.enabledFrameworks.flatMap(f => f.languageIds), ...localeIds])
       .map(id => ({ scheme: 'file', language: id }))
   }
 
@@ -338,6 +351,14 @@ export class Global {
         if (e.affectsConfiguration(key)) {
           affected = true
           Log.info(`🧰 Config "${key}" changed`)
+          break
+        }
+      }
+
+      // settings that change which keys are detected need a fresh usage scan
+      for (const config of Config.usageRescanConfigs) {
+        if (e.affectsConfiguration(`${EXT_NAMESPACE}.${config}`)) {
+          Analyst.invalidateCache()
           break
         }
       }

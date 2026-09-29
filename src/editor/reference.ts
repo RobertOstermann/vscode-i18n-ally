@@ -1,46 +1,33 @@
 /* eslint-disable no-console */
-import { ExtensionContext, languages, ReferenceProvider, TextDocument, Position, Location, Range, RenameProvider, WorkspaceEdit, ProviderResult } from 'vscode'
+import { ExtensionContext, languages, ReferenceProvider, TextDocument, Position, Location, Range, RenameProvider, WorkspaceEdit, ProviderResult, ReferenceContext, CancellationToken } from 'vscode'
 import { Global } from '../core/Global'
 import { ExtensionModule } from '~/modules'
-import { KeyDetector, Analyst, CurrentFile, KeyInDocument } from '~/core'
+import { KeyDetector, Analyst } from '~/core'
 
 class Provider implements ReferenceProvider, RenameProvider {
-  async provideReferences(document: TextDocument, position: Position): Promise<Location[] | undefined> {
+  async provideReferences(document: TextDocument, position: Position, _context: ReferenceContext, token: CancellationToken): Promise<Location[] | undefined> {
     if (!Global.enabled)
       return []
 
-    let match: KeyInDocument | undefined
-    // Try key detection from source/code files (existing behavior)
-    let key = KeyDetector.getKey(document, position)
-
-    // If not found, try resolving from a locale file using getUsages
-    if (!key) {
-      const usages = KeyDetector.getUsages(document, CurrentFile.loader, true)
-      if (usages?.type === 'locale') {
-        const line = position.line
-        match = usages.keys.find(k => k.line === line)
-
-        key = match?.key
-        if (key && usages.namespace)
-          key = `${usages.namespace}.${key}`
-      }
-    }
+    // Resolve from a locale file first, so its keys get their namespace
+    // and are not mistaken for key literals in code
+    const isLocaleFile = KeyDetector.isLocaleFile(document)
+    const match = isLocaleFile
+      ? KeyDetector.getLocaleKeyAt(document, position)
+      : KeyDetector.getKeyAt(document, position)
+    const key = match?.key
 
     if (!key)
       return []
 
     const allOccurrences = await Analyst.getAllOccurrenceLocations(key)
+    if (token.isCancellationRequested)
+      return []
 
     // If we resolved the key from a locale file, include the locale key itself as a reference
-    const localeReference = (() => {
-      const localeFile = CurrentFile.loader?.files.find(f => f.filepath === document.uri.fsPath)
-      if (!localeFile || !match)
-        return []
-      const startPos = document.positionAt(match.start)
-      const endPos = document.positionAt(match.end)
-      const keyRange = new Range(startPos, endPos)
-      return [new Location(document.uri, keyRange)]
-    })()
+    const localeReference = isLocaleFile && match
+      ? [new Location(document.uri, new Range(document.positionAt(match.start), document.positionAt(match.end)))]
+      : []
 
     return [...localeReference, ...allOccurrences]
   }
@@ -71,11 +58,7 @@ class Provider implements ReferenceProvider, RenameProvider {
 const m: ExtensionModule = (ctx) => {
   const provider = new Provider(ctx)
   return [
-    languages.registerReferenceProvider(Global.getDocumentSelectors(), provider),
-    languages.registerReferenceProvider([
-      { language: 'json' },
-      { language: 'jsonc' },
-    ], provider),
+    languages.registerReferenceProvider(Global.getDocumentSelectorsWithLocales(), provider),
     languages.registerRenameProvider(Global.getDocumentSelectors(), provider),
   ]
 }

@@ -20,6 +20,7 @@ export class ComposedLoader extends Loader {
   _loaders: Loader[] = []
   _watchers: Disposable[] = []
   _isFlattenLocaleTreeDirty = true
+  _composedRoot: LocaleTree | undefined
 
   get files() {
     return _.flatten(this._loaders.map(l => l && l.files).filter(Boolean))
@@ -35,10 +36,12 @@ export class ComposedLoader extends Loader {
     this._watchers = this.loaders.filter(i => i).map(loader =>
       loader.onDidChange((e) => {
         this._isFlattenLocaleTreeDirty = true
+        this._composedRoot = undefined
         this._onDidChange.fire(`${e}+${this.name}`)
       }),
     )
     this._isFlattenLocaleTreeDirty = true
+    this._composedRoot = undefined
   }
 
   get loadersReversed() {
@@ -47,13 +50,17 @@ export class ComposedLoader extends Loader {
   }
 
   get root(): LocaleTree {
+    if (this._composedRoot)
+      return this._composedRoot
+
     const children: Record<string | number, LocaleTree | LocaleNode> = {}
     for (const loader of this._loaders) {
       const loaderChildren = loader.root.children
       for (const key of Object.keys(loaderChildren))
         children[key] = loaderChildren[key]
     }
-    return new LocaleTree({ keypath: '', children })
+    this._composedRoot = new LocaleTree({ keypath: '', children })
+    return this._composedRoot
   }
 
   get flattenLocaleTree(): FlattenLocaleTree {
@@ -110,6 +117,8 @@ export class ComposedLoader extends Loader {
   }
 
   fire(src?: string) {
+    this._isFlattenLocaleTreeDirty = true
+    this._composedRoot = undefined
     this._onDidChange.fire(src || this.name)
   }
 

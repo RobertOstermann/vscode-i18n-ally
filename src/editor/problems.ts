@@ -1,8 +1,10 @@
-import { ExtensionContext, languages, DiagnosticCollection, window, TextDocument, Diagnostic, DiagnosticSeverity, Range, workspace, Uri } from 'vscode'
+import { ExtensionContext, languages, DiagnosticCollection, window, TextDocument, Diagnostic, DiagnosticSeverity, Range, workspace, Uri, Disposable } from 'vscode'
 import { EXT_NAMESPACE } from '../meta'
 import { ExtensionModule } from '~/modules'
 import { Global, KeyDetector, Config, Loader, CurrentFile, DetectionResult } from '~/core'
 import i18n from '~/i18n'
+
+const PROBLEMS_DEBOUNCE_DELAY = 300
 
 export const PROBLEM_CODE_HARD_STRING = 'i18n-ally-hard-string'
 export const PROBLEM_KEY_MISSING = 'i18n-ally-key-missing'
@@ -40,7 +42,8 @@ export class ProblemProvider {
 
     const problems: (DiagnosticWithDetection | DiagnosticWithKey)[] = []
 
-    if (CurrentFile.hardStrings?.length) {
+    // hard strings are only detected for the active document
+    if (CurrentFile.hardStrings?.length && document === window.activeTextEditor?.document) {
       for (const detection of CurrentFile.hardStrings) {
         problems.push({
           code: PROBLEM_CODE_HARD_STRING,
@@ -98,11 +101,39 @@ const m: ExtensionModule = (ctx: ExtensionContext) => {
 
   provider.update()
 
+  // debounce per document, so typing does not re-scan the document on every keystroke
+  const pending = new Map<string, NodeJS.Timeout>()
+  const scheduleUpdate = (document: TextDocument) => {
+    const id = document.uri.toString()
+    const timer = pending.get(id)
+    if (timer)
+      clearTimeout(timer)
+    pending.set(id, setTimeout(() => {
+      pending.delete(id)
+      provider.update(document)
+    }, PROBLEMS_DEBOUNCE_DELAY))
+  }
+
   return [
     CurrentFile.onHardStringDetected(() => provider.update()),
     CurrentFile.loader.onDidChange(() => provider.update()),
-    workspace.onDidChangeTextDocument(doc => provider.update(doc.document)),
-    workspace.onDidCloseTextDocument(e => provider.clearUri(e.uri)),
+    workspace.onDidChangeTextDocument((e) => {
+      if (e.contentChanges.length && Global.isLanguageIdSupported(e.document.languageId))
+        scheduleUpdate(e.document)
+    }),
+    workspace.onDidCloseTextDocument((e) => {
+      const id = e.uri.toString()
+      const timer = pending.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        pending.delete(id)
+      }
+      provider.clearUri(e.uri)
+    }),
+    new Disposable(() => {
+      pending.forEach(timer => clearTimeout(timer))
+      pending.clear()
+    }),
   ]
 }
 

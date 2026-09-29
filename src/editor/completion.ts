@@ -2,7 +2,22 @@ import { CompletionItemProvider, TextDocument, Position, CompletionItem, Complet
 import { ExtensionModule } from '~/modules'
 import { Global, KeyDetector, Loader, CurrentFile, LocaleTree, LocaleNode } from '~/core'
 
-class CompletionProvider implements CompletionItemProvider {
+// the translation shown as `detail` is resolved lazily in `resolveCompletionItem`,
+// so large key lists don't look up every translation up front
+class KeyCompletionItem extends CompletionItem {
+  keypath?: string
+  node?: LocaleNode
+}
+
+class CompletionProvider implements CompletionItemProvider<KeyCompletionItem> {
+  public resolveCompletionItem(item: KeyCompletionItem) {
+    if (item.keypath)
+      item.detail = CurrentFile.loader.getValueByKey(item.keypath)
+    else if (item.node)
+      item.detail = item.node.getValue()
+    return item
+  }
+
   public provideCompletionItems(
     document: TextDocument,
     position: Position,
@@ -27,8 +42,8 @@ class CompletionProvider implements CompletionItemProvider {
           {
             resolvedKey = key.replace(`${scopedKey}.`, "")
           }
-          const item = new CompletionItem(resolvedKey, CompletionItemKind.Text)
-          item.detail = loader.getValueByKey(key)
+          const item = new KeyCompletionItem(resolvedKey, CompletionItemKind.Text)
+          item.keypath = key
           return item
         })
     }
@@ -60,14 +75,15 @@ class CompletionProvider implements CompletionItemProvider {
     return Object
       .values(node.children)
       .map((child) => {
-        const item = new CompletionItem(
+        const item = new KeyCompletionItem(
           child.keyname,
           child.type === 'tree'
             ? CompletionItemKind.Field
             : CompletionItemKind.Text,
         )
         item.commitCharacters = ['.', ':']
-        item.detail = child.type === 'node' ? child.getValue() : undefined
+        if (child.type === 'node')
+          item.node = child
         return item
       })
   }

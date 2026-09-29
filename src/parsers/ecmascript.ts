@@ -17,6 +17,7 @@ const LanguageExts = {
 
 export class EcmascriptParser extends Parser {
   readonly readonly = true
+  readonly spawnsProcess = true
 
   constructor(public readonly id: 'js'|'ts' = 'js') {
     super([LanguageIds[id]], LanguageExts[id])

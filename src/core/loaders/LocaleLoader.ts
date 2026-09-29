@@ -15,6 +15,7 @@ import { ReplaceLocale, Log, applyPendingToObject, unflatten, NodeHelper, getCac
 import i18n from '~/i18n'
 
 const THROTTLE_DELAY = 1500
+const LOAD_CONCURRENCY = 16
 
 export class LocaleLoader extends Loader {
   private _files: Record<string, ParsedFile> = {}
@@ -501,7 +502,22 @@ export class LocaleLoader extends Loader {
       deep: Config.includeSubfolders ? undefined : 2,
     })
 
-    for (const relative of files)
+    // parse files in parallel batches, except for parsers that spawn a process per file
+    const sequential: string[] = []
+    const parallel: string[] = []
+    for (const relative of files) {
+      if (Global.getMatchedParser(path.extname(relative))?.spawnsProcess)
+        sequential.push(relative)
+      else
+        parallel.push(relative)
+    }
+
+    for (let i = 0; i < parallel.length; i += LOAD_CONCURRENCY) {
+      const chunk = parallel.slice(i, i + LOAD_CONCURRENCY)
+      await Promise.all(chunk.map(relative => this.loadFile(searchingPath, relative)))
+    }
+
+    for (const relative of sequential)
       await this.loadFile(searchingPath, relative)
   }
 
@@ -534,6 +550,10 @@ export class LocaleLoader extends Loader {
 
     // not tracking
     if (type !== 'create' && !this._files[filepath])
+      return
+
+    // not a locale file any enabled parser can load
+    if (type === 'create' && !Global.getMatchedParser(path.extname(filepath)))
       return
 
     // already up-to-date

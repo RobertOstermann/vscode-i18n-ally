@@ -1,7 +1,7 @@
 {
   "publisher": "RobertOstermann",
   "name": "i18n-ally-ostermann",
-  "version": "2.18.0",
+  "version": "2.19.0",
   "displayName": "i18n Ally Ostermann",
   "description": "🌍 All in one i18n extension for VS Code",
   "keywords": [
@@ -22,6 +22,7 @@
     "release:patch": "standard-version --release-as patch && git push --follow-tags",
     "gh:release": "conventional-github-releaser -p angular",
     "build": "rimraf dist && nr i18n:build && nr main:build && nr editor:build && esno scripts/post-build.ts",
+    "vscode:prepublish": "npm run build",
     "dev": "run-p *:dev",
     "main:build": "cross-env I18N_ALLY_ENV=production webpack --mode development",
     "main:dev": "cross-env I18N_ALLY_ENV=development webpack --mode development --watch --info-verbosity verbose",
@@ -1144,6 +1145,11 @@
             "type": "string"
           },
           "description": "%config.usage.scanning_ignore%"
+        },
+        "i18n-ally.usage.detectKeyLiterals": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.usage.detect_key_literals%"
         },
         "i18n-ally.usage.derivedKeyRules": {
           "type": "array",

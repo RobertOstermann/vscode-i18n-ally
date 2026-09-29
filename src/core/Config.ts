@@ -37,6 +37,15 @@ export class Config {
     'regex.key',
     'regex.usageMatch',
     'regex.usageMatchAppend',
+    'usage.detectKeyLiterals',
+  ]
+
+  static readonly usageRescanConfigs = [
+    'regex.key',
+    'regex.usageMatch',
+    'regex.usageMatchAppend',
+    'usage.detectKeyLiterals',
+    'usage.scanningIgnore',
   ]
 
   static readonly usageRefreshConfigs = [
@@ -379,6 +388,10 @@ export class Config {
     return this.getConfig<string[]>('usage.derivedKeyRules')
     ?? this.getConfig<string[]>('derivedKeyRules') // back compatible, deprecated.
     ?? undefined
+  }
+
+  static get usageDetectKeyLiterals(): boolean {
+    return this.getConfig<boolean>('usage.detectKeyLiterals') ?? true
   }
 
   static get usageScanningIgnore() {

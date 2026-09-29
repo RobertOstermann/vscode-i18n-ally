@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Disposable, EventEmitter } from 'vscode'
-import { uniq, isObject } from 'lodash'
+import { isObject } from 'lodash'
 import { LocaleTree, LocaleNode, LocaleRecord, FlattenLocaleTree } from '../Nodes'
 import { Coverage, FileInfo, PendingWrite, NodeOptions, RewriteKeySource, RewriteKeyContext, DataProcessContext } from '../types'
 import { Config, Global } from '..'
@@ -36,15 +36,26 @@ export abstract class Loader extends Disposable {
   }
 
   get keys(): string[] {
-    return uniq(Object.keys(this.flattenLocaleTree))
+    return Object.keys(this.flattenLocaleTree)
   }
 
   getCoverage(locale: string, keys?: string[]): Coverage | undefined {
     const allKeys = keys || this.keys
     allKeys.sort()
-    const translatedKeys = allKeys.filter(key => this.flattenLocaleTree[key] && this.flattenLocaleTree[key].getValue(locale))
-    const missingKeys = allKeys.filter(key => (!this.flattenLocaleTree[key]) || this.flattenLocaleTree[key].getValue(locale) == null)
-    const emptyKeys = allKeys.filter(key => !translatedKeys.includes(key) && !missingKeys.includes(key))
+    const flatten = this.flattenLocaleTree
+    const translatedKeys: string[] = []
+    const missingKeys: string[] = []
+    const emptyKeys: string[] = []
+    for (const key of allKeys) {
+      const node = flatten[key]
+      const value = node?.getValue(locale)
+      if (!node || value == null)
+        missingKeys.push(key)
+      else if (value)
+        translatedKeys.push(key)
+      else
+        emptyKeys.push(key)
+    }
     const total = allKeys.length
     const translated = translatedKeys.length
     const missing = missingKeys.length

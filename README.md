@@ -8,6 +8,9 @@
 - Adds support for the `withPrefix` pattern, which allows you to define a translation key prefix once and reuse it with suffix keys. The extension will automatically resolve the full key for annotations, hover, and diagnostics.
 - Adds the `i18n-ally.ignoreMissingKeys` setting, which silently ignores any detected keys that do not exist in your locale files — useful when your regex patterns intentionally match dynamic or partially-constructed keys.
 - Adds the `i18n-ally.contextMenu.disabled` setting, which prevents i18n Ally from adding any items to the editor context menu.
+- Adds the `i18n-ally.usage.detectKeyLiterals` setting, which treats plain string literals that match an existing key as key usages, so keys stored in variables, props or maps are still found.
+- Go to Definition and Find All References work in both directions: from code to the locale file, and from a key in a locale file to its usages in code.
+- Faster usage scanning and editor feedback in large workspaces.
 
 ## ⚙️ Additional Configuration
 
@@ -36,6 +39,34 @@ This is useful when your `usageMatchRegex` patterns are broad and may match dyna
   "i18n-ally.ignoreMissingKeys": true
 }
 ```
+
+### `i18n-ally.usage.detectKeyLiterals`
+
+**Type:** `boolean` | **Default:** `true`
+
+When enabled, quoted strings that exactly match an existing key are treated as key usages, even when they are not passed to a translation function. They get annotations and hover, count in the usage report, and work with Go to Definition and Find All References.
+
+```ts
+const bannerText: TranslationKey = autoClaimEnabled
+  ? "pages.wallet.alert_auto_claim_on" // detected
+  : "pages.wallet.alert_auto_claim_off"; // detected
+```
+
+Only keys that contain a `.` and already exist in your locale files are matched, so ordinary strings are not affected. Keys built dynamically (e.g. `` `pages.${name}` ``) are still not detected; use `i18n-ally.keysInUse` or `i18n-ally.usage.derivedKeyRules` for those.
+
+```json
+{
+  "i18n-ally.usage.detectKeyLiterals": false
+}
+```
+
+## 🧭 Navigation
+
+- **From code:** Go to Definition (<kbd>F12</kbd> or <kbd>Cmd/Ctrl</kbd>+click) on a key opens its entry in the locale file for your display language. Find All References (<kbd>Shift</kbd>+<kbd>F12</kbd>) lists every usage across the workspace.
+- **From a locale file:** Go to Definition on a key opens a peek list of its usages in code. Find All References shows the same usages, plus the key itself.
+- Keys are resolved the same way as for annotations, including `withPrefix` calls, `regex.usageMatchAppend` patterns, key literals and namespaces.
+
+The first usage lookup scans the workspace, with a status bar message while it runs. Later lookups use a cache that is updated when you save a file. To exclude folders from the scan, use `i18n-ally.usage.scanningIgnore`. If files change outside the editor (for example after switching branches), run **i18n Ally: Refresh usage report**.
 
 ## withPrefix
 

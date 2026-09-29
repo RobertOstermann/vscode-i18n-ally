@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.19.0]
+
+- Adds the `i18n-ally.usage.detectKeyLiterals` setting, which treats plain string literals that match an existing key as key usages, so keys stored in variables, props or maps are still found.
+- Go to Definition and Find All References work in both directions: from code to the locale file, and from a key in a locale file to its usages in code.
+- Faster usage scanning and editor feedback in large workspaces.
+- Performance improvements.
+
 ## [2.18.0]
 
 - Adds `contextMenu.disabled` setting to prevent i18n Ally from adding items to the context menu.
