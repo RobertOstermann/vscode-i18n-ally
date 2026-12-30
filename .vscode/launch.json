@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run Extension (watch)",
+      "name": "Run Extension",
       "type": "extensionHost",
       "request": "launch",
       "args": [
@@ -15,7 +15,7 @@
       "preLaunchTask": "extension - watch"
     },
     {
-      "name": "Run Extension",
+      "name": "Run Extension (build once)",
       "type": "extensionHost",
       "request": "launch",
       "args": [

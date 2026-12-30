@@ -47,7 +47,7 @@
     "ts:check": "node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit && node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit -p webview",
     "validate:translations": "node scripts/codegen/validate-translations.ts",
     "vscode:prepublish": "npm run build -- --minify",
-    "watch": "npm run build -- --watch"
+    "watch": "node scripts/build.ts --watch"
   },
   "contributes": {
     "commands": [
