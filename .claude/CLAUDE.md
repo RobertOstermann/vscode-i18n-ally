@@ -9,7 +9,7 @@ A public VS Code extension (`i18n-ally-ostermann`, publisher `RobertOstermann`),
 ## Commands
 
 - `npm run build`: bundle `src/extension.ts` to `dist/extension.cjs`, bundle the editor (`webview/`) to `dist/webview/`, and generate `package.nls*.json`, through `scripts/build.ts`. `-- --minify` and `-- --watch` are supported.
-- `npm run watch`: rebuild on change. Press F5 ("Run Extension") to launch a development host.
+- `npm run watch`: rebuild on change. Press F5 ("Run Extension") to launch a development host with `examples/by-frameworks/react-i18next` open.
 - `npm run ts:check`: type check with TypeScript 7, for the extension and for `webview/` (its own `tsconfig.json`, with the DOM types).
 - `npm run lint` / `npm run fix`: ESLint (Prettier runs through ESLint).
 - `npm test`: unit tests (Vitest). `npm run test:watch` re-runs on change.
