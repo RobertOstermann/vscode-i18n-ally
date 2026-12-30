@@ -31,12 +31,45 @@ export class EventEmitter<T> {
   }
 }
 
+/** Like the real one, only the constructor sets fields. */
 export class TreeItem {
+  label?: string;
+  resourceUri?: unknown;
+
   constructor(
-    public label?: string,
-    public collapsibleState?: number,
+    label: string | object,
+    public collapsibleState = 0,
+  ) {
+    if (typeof label === "string") this.label = label;
+    else this.resourceUri = label;
+  }
+}
+
+export class Position {
+  constructor(
+    readonly line: number,
+    readonly character: number,
   ) {}
 }
+
+export class Range {
+  constructor(
+    readonly start: Position,
+    readonly end: Position,
+  ) {}
+}
+
+export class RelativePattern {
+  constructor(
+    readonly base: string,
+    readonly pattern: string,
+  ) {}
+}
+
+export const Uri = {
+  file: (fsPath: string) => ({ fsPath }),
+  parse: (value: string) => ({ value }),
+};
 
 export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
 export const ViewColumn = { Active: -1, One: 1, Two: 2 };

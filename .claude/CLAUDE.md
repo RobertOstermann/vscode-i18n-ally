@@ -41,7 +41,7 @@ A public VS Code extension (`i18n-ally-ostermann`, publisher `RobertOstermann`),
 - Users' settings and files depend on the exact behavior. Setting names (`i18n-ally.*`), command ids and the format of written files must not change without a reason.
 - Text for users goes through `i18n.t("key", ...args)` with the message in `locales/en.json`, and `%key%` in `package.json`.
 - The colors of the editor come from the VS Code theme (`webview/styles.css`). Its page allows no inline styles or scripts.
-- Unit tests are in `test/unit/` or next to the code in `webview/`, with `vscode` replaced by `test/mocks/vscode.ts`. What needs VS Code is tested in `test/e2e/`. Add a test with every change in behavior.
+- Unit tests are in `test/unit/` or next to the code in `webview/`, with `vscode` replaced by `test/mocks/vscode.ts`. `test/unit/project.ts` opens a temporary project with the real loader, parsers and frameworks. What needs VS Code is tested in `test/e2e/`. Add a test with every change in behavior.
 - Update `CHANGELOG.md` for user-facing changes, under a version with a date (`## [1.2.3] - YYYY-MM-DD`), never `[Unreleased]`.
 - Do not commit unless asked.
 

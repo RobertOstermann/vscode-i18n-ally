@@ -64,6 +64,7 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 - Renaming a key keeps its description, review comments and translation candidates.
 - Messages of Vue single file components that are changed in the editor or by a review are saved in the component.
 - The list of keys in the editor no longer disappears after a change.
+- Changing a setting for the locale files no longer leaves the old file watchers running, which loaded every change more than once.
 - Annotations and problems update when a setting changes, and disappear when they or the extension are turned off.
 - "Go to next usage" no longer skips the first key.
 - Canceling the folder dialog for the locales path no longer changes the settings.

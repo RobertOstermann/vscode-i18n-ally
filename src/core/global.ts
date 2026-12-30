@@ -73,6 +73,7 @@ export class Global {
       workspace.onDidOpenTextDocument(() => this.updateRootPath()),
       workspace.onDidCloseTextDocument(() => this.updateRootPath()),
       workspace.onDidChangeConfiguration((e) => this.update(e)),
+      { dispose: () => this.unloadAll() },
     );
     await this.updateRootPath();
   }
@@ -296,10 +297,14 @@ export class Global {
 
     const loader = new LocaleLoader(rootpath);
     await loader.init();
-    this.context.subscriptions.push(
-      loader.onDidChange(() => this._onDidChangeLoader.fire(loader)),
-      loader,
-    );
+    // turned off in the meantime
+    if (!this._enabled) {
+      loader.dispose();
+      return;
+    }
+    loader.onDidChange(() => this._onDidChangeLoader.fire(loader));
+    // or else it keeps watching the files, next to the new one
+    this._loaders[rootpath]?.dispose();
     this._loaders[rootpath] = loader;
 
     return loader;
@@ -332,7 +337,7 @@ export class Global {
 
       await this.update();
       this._onDidChangeRootPath.fire(rootpath);
-      this.reviews.init(rootpath);
+      await this.reviews.init(rootpath);
     }
   }
 

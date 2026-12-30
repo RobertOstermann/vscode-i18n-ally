@@ -360,5 +360,6 @@ export abstract class Loader extends Disposable {
   protected onDispose() {
     this._disposables.forEach((d) => d.dispose());
     this._disposables = [];
+    this._onDidChange.dispose();
   }
 }
