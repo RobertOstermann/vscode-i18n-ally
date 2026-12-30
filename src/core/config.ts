@@ -600,6 +600,11 @@ export class Config {
     return this.getConfig<string>("translate.claude.path") || "claude";
   }
 
+  /** What the user wants from AI translations, like the tone and terms. */
+  static get translateInstructions() {
+    return this.getConfig<string>("translate.instructions")?.trim() || "";
+  }
+
   static get claudeModel() {
     return this.getConfig<string>("translate.claude.model") || "sonnet";
   }
@@ -615,6 +620,21 @@ export class Config {
   static get openaiApiRoot() {
     return this.getConfig<string | null | undefined>(
       "translate.openai.apiRoot",
+    );
+  }
+
+  /**
+   * Whether a project changed the address, but the key is the one of the user.
+   * The key must not go there: the user may not know about the address.
+   */
+  static get isOpenaiKeyForeign() {
+    const config = workspace.getConfiguration(EXT_NAMESPACE);
+    const root = config.inspect<string | null>("translate.openai.apiRoot");
+    const key = config.inspect<string | null>("translate.openai.apiKey");
+    return (
+      !!this.openaiApiKey &&
+      this.openaiApiKey === key?.globalValue &&
+      this.openaiApiRoot !== (root?.globalValue ?? root?.defaultValue)
     );
   }
 

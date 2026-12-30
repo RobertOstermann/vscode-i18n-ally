@@ -21,8 +21,13 @@ export class OpenAITranslate extends AiEngine {
   protected async ask(system: string, prompt: string, signal?: AbortSignal) {
     const apiKey = Config.openaiApiKey;
     const url = getChatUrl(Config.openaiApiRoot);
-    if (!apiKey && url.startsWith(API_ROOT))
+    const isOpenAi = new URL(url).origin === API_ROOT;
+    if (!apiKey && isOpenAi)
       throw new Error("OpenAI needs i18n-ally.translate.openai.apiKey");
+    if (!isOpenAi && Config.isOpenaiKeyForeign)
+      throw new Error(
+        `This project sends translations to ${url}. To use your API key there, set i18n-ally.translate.openai.apiRoot in your user settings too`,
+      );
 
     const { data } = await axios.post(
       url,

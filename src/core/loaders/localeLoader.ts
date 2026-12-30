@@ -156,7 +156,24 @@ export class LocaleLoader extends Loader {
     return positive / total >= POSITIVE_RATE ? "dir" : "file";
   }
 
-  async requestMissingFilepath(pending: PendingWrite) {
+  async prepareWrite(pending: PendingWrite, picked: Map<string, string>) {
+    const filepath =
+      pending.filepath || (await this.requestMissingFilepath(pending, picked));
+    if (!filepath) return undefined;
+
+    const ext = path.extname(filepath);
+    const parser = Global.getMatchedParser(ext);
+    if (!parser)
+      throw new AllyError(ErrorType.unsupported_file_type, undefined, ext);
+    if (parser.readonly || Config.readonly)
+      throw new AllyError(ErrorType.write_in_readonly_mode);
+    return { ...pending, filepath };
+  }
+
+  async requestMissingFilepath(
+    pending: PendingWrite,
+    picked = new Map<string, string>(),
+  ) {
     const { locale, keypath } = pending;
 
     // try to match namespaces
@@ -189,12 +206,20 @@ export class LocaleLoader extends Loader {
 
     if (paths.length === 1) return paths[0];
 
+    const pickedPath = picked.get(locale);
+    const remember = (filepath: string | undefined) => {
+      if (filepath) picked.set(locale, filepath);
+      return filepath;
+    };
+
     if (paths.length === 0) {
-      return await window.showInputBox({
+      if (pickedPath) return pickedPath;
+      const input = await window.showInputBox({
         prompt: i18n.t("prompt.enter_file_path_to_store_key", keypath),
         placeHolder: `path/to/${locale}.json`,
         ignoreFocusOut: true,
       });
+      return remember(input);
     }
 
     if (
@@ -231,7 +256,7 @@ export class LocaleLoader extends Loader {
     if (Config.targetPickingStrategy === TargetPickingStrategy.GlobalPrevious)
       return this.handleExtractToGlobalPrevious(paths, keypath);
 
-    return await this.promptPathToSave(paths, keypath);
+    return pickedPath ?? remember(await this.promptPathToSave(paths, keypath));
   }
 
   async promptPathToSave(paths: string[], keypath: string) {

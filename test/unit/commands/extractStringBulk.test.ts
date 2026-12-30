@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { window } from "vscode";
+import { window, workspace } from "vscode";
 
 import { batchHardStringExtraction } from "@/commands/extractStringBulk";
 import { extractHardStrings } from "@/core/extract";
@@ -35,35 +35,59 @@ vi.mock("@/utils/log", () => ({
 }));
 
 describe("Extract all hard-coded strings", () => {
-  const document = { uri: { fsPath: "/a.jsx" }, languageId: "javascriptreact" };
-  const confirm = vi.fn();
+  const document = {
+    uri: { fsPath: "/a.jsx" },
+    languageId: "javascriptreact",
+    positionAt: () => ({ line: 4 }),
+  };
+  const pick = vi.fn();
   const inform = vi.fn();
+  const warn = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     config.readonly = false;
     Object.assign(window, {
       activeTextEditor: { document },
-      showWarningMessage: confirm,
+      showQuickPick: pick,
+      showWarningMessage: warn,
       showInformationMessage: inform,
     });
+    Object.assign(workspace, { asRelativePath: () => "a.jsx" });
+    vi.mocked(extractHardStrings).mockResolvedValue(true);
+    pick.mockImplementation(async (items: unknown[]) => items);
     vi.mocked(detectHardStrings).mockResolvedValue([
       { text: "Hello", start: 0, end: 5 },
       { text: "World", start: 6, end: 11 },
     ] as never);
   });
 
-  it("changes nothing until the user confirms", async () => {
-    confirm.mockResolvedValue(undefined);
+  it("changes nothing when the user cancels", async () => {
+    pick.mockResolvedValue(undefined);
     await batchHardStringExtraction();
-    expect(confirm.mock.calls[0]?.[0]).toBe(
-      "prompt.extract_hard_strings_confirm 2 1 en",
-    );
+    expect(pick.mock.calls[0]![0]).toMatchObject([
+      { label: "Hello", description: "a.jsx:5", picked: true },
+      { label: "World", description: "a.jsx:5", picked: true },
+    ]);
     expect(extractHardStrings).not.toHaveBeenCalled();
   });
 
+  it("only extracts the selected strings", async () => {
+    pick.mockImplementation(async (items: { label: string }[]) =>
+      items.filter(({ label }) => label === "World"),
+    );
+    await batchHardStringExtraction();
+    const [, extracts] = vi.mocked(extractHardStrings).mock.calls[0]!;
+    expect(extracts.map(({ message }) => message)).toEqual(["World"]);
+  });
+
+  it("stops when the user cancels the question for the file", async () => {
+    vi.mocked(extractHardStrings).mockResolvedValue(false);
+    await batchHardStringExtraction();
+    expect(warn).toHaveBeenCalledWith("prompt.extraction_canceled");
+  });
+
   it("adds the messages to the source language", async () => {
-    confirm.mockResolvedValue("prompt.button_yes");
     await batchHardStringExtraction();
     const extract = { range: "range", locale: "en" };
     expect(extractHardStrings).toHaveBeenCalledExactlyOnceWith(
@@ -79,6 +103,7 @@ describe("Extract all hard-coded strings", () => {
         },
       ],
       true,
+      new Map(),
     );
   });
 
@@ -86,7 +111,7 @@ describe("Extract all hard-coded strings", () => {
     vi.mocked(detectHardStrings).mockResolvedValue([]);
     await batchHardStringExtraction();
     expect(inform).toHaveBeenCalledWith("prompt.no_hard_strings");
-    expect(confirm).not.toHaveBeenCalled();
+    expect(pick).not.toHaveBeenCalled();
   });
 
   it("changes nothing in readonly mode", async () => {

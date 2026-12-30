@@ -46,11 +46,11 @@ The messages then appear in your code, and the i18n Ally icon in the activity ba
 
 Your code shows the message in place of the key. Move the cursor to the line to see the key again, or set `i18n-ally.annotationInPlace` to `false` to show both, as in this picture:
 
-![Vue template with the message after each key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/annotation.png?raw=true)
+![React component with the message after each key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/annotation.png?raw=true)
 
 Locale files show the message of the source language next to each translation:
 
-![JSON and YAML locale files with the source message after each value](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/locale-annotation.png?raw=true)
+![German locale file with the English message after each value](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/locale-annotation.png?raw=true)
 
 ### Hover
 
@@ -79,7 +79,7 @@ The i18n Ally icon in the activity bar opens these views:
 - **Tree**: all messages. You can edit, translate, rename and delete them here.
 - **Usage Report**: which keys are in use, not in use, or missing. Press refresh to scan the workspace.
 
-![Tree view with the translations of a key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/manage.png?raw=true)
+![The views with the keys of a file, the progress of five languages, and the translations of a key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/manage.png?raw=true)
 
 ### Navigation
 
@@ -121,13 +121,21 @@ Translate one message from the hover, the quick fixes or the editor, or all miss
 
 The AI engines translate up to 50 messages with one request. A translation that loses a placeholder like `{name}` is not used, the next engine translates that message.
 
-Put API keys in your user settings, not in the settings of the project, so that you do not commit them. To check translations before they are written to the locale files, turn on `i18n-ally.translate.saveAsCandidates`.
+Tell the AI engines about your tone and terms with `i18n-ally.translate.instructions`:
+
+```json
+{
+  "i18n-ally.translate.instructions": "Use informal German. Never translate the product name Acme."
+}
+```
+
+Put API keys in your user settings, not in the settings of the project, so that you do not commit them. If a project changes `openai.apiRoot`, your own key is not sent there, unless you set the same address in your user settings. To check translations before they are written to the locale files, turn on `i18n-ally.translate.saveAsCandidates`.
 
 ### Missing translations
 
 Keys without a translation in your display language are listed in the Problems panel, with quick fixes to translate or edit them.
 
-![Problems panel with two missing translations](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/problems.png?raw=true)
+![Problems panel with a key that does not exist](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/problems.png?raw=true)
 
 If your code has strings that look like keys but are not, set `i18n-ally.ignoreMissingKeys` to `true`. Keys that do not exist in your locale files then get no annotation, hover or problem. To turn off all problems, use `i18n-ally.problems.disabled`.
 
@@ -135,7 +143,9 @@ If your code has strings that look like keys but are not, set `i18n-ally.ignoreM
 
 Select a text in a script or template and pick **🌍 Extract text into i18n messages** from the quick fixes (<kbd>Cmd/Ctrl</kbd>+<kbd>.</kbd>) to move it to your locale files. The **Hard-coded strings** section of the **Current file** view lists all the texts found in the open file. **Detect hard-coded strings in current file** marks them in the code and opens the list.
 
-**Extract all hard-coded strings** extracts every text of the open file at once, or of the files and folders that you select in the explorer. It tells you how many it found and asks before it changes and saves the files. Check the changes afterwards: it can also find strings that users never see.
+**Extract all hard-coded strings** extracts every text of the open file at once, or of the files and folders that you select in the explorer. It lists what it found first, so that you can deselect strings that users never see. Then it changes and saves the files.
+
+![List of four hard-coded strings, all selected](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/extract.png?raw=true)
 
 | Setting (`i18n-ally.*`)                         | Description                                                                                                                     |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

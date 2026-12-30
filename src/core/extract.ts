@@ -9,7 +9,7 @@ import { changeCase } from "@/utils/changeCase";
 import { Config } from "./config";
 import { CurrentFile } from "./currentFile";
 import { Global } from "./global";
-import type { ExtractInfo } from "./types";
+import type { ExtractInfo, PendingWrite } from "./types";
 
 export function generateKeyFromText(
   text: string,
@@ -71,43 +71,49 @@ export function generateKeyFromText(
   return key;
 }
 
+/**
+ * Moves texts from the code to the locale files.
+ *
+ * @param picked The locale files that the user picked, to ask only once
+ *
+ * @returns `false` when the user cancels, then nothing is changed
+ */
 export async function extractHardStrings(
   document: TextDocument,
   extracts: ExtractInfo[],
   saveFile = false,
+  picked = new Map<string, string>(),
 ) {
-  if (!extracts.length) return;
+  if (!extracts.length) return true;
+
+  // before the code changes, or else a text gets lost when the user cancels
+  const writes: PendingWrite[] = [];
+  for (const { keypath, message, locale } of extracts) {
+    if (keypath === undefined || message === undefined) continue;
+    const write = await CurrentFile.loader.prepareWrite(
+      {
+        textFromPath: document.uri.fsPath,
+        keypath,
+        value: message,
+        locale: locale || Config.sourceLanguage,
+      },
+      picked,
+    );
+    if (!write) return false;
+    writes.push(write);
+  }
 
   const editor = await window.showTextDocument(document);
-  const filepath = document.uri.fsPath;
-  const sourceLanguage = Config.sourceLanguage;
-
-  extracts.sort((a, b) => b.range.start.compareTo(a.range.start));
-
-  // replace
-  await editor.edit((editBuilder) => {
-    for (const extract of extracts) {
+  const isReplaced = await editor.edit((editBuilder) => {
+    for (const extract of extracts)
       editBuilder.replace(extract.range, extract.replaceTo);
-    }
   });
+  if (!isReplaced) throw new Error(`Cannot change ${document.fileName}`);
 
-  // save keys
-  await CurrentFile.loader.write(
-    extracts.flatMap(({ keypath, message, locale }) =>
-      keypath === undefined || message === undefined
-        ? []
-        : [
-            {
-              textFromPath: filepath,
-              keypath,
-              value: message,
-              locale: locale || sourceLanguage,
-            },
-          ],
-    ),
-  );
+  await CurrentFile.loader.write(writes);
 
   if (saveFile) await document.save();
 
   CurrentFile.invalidate();
+  return true;
 }

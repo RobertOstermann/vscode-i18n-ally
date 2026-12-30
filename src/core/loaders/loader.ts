@@ -337,6 +337,20 @@ export abstract class Loader extends Disposable {
     return false;
   }
 
+  /**
+   * Finds out where a message goes before it is written, and asks if needed.
+   *
+   * @param picked The files that the user picked for a locale, to ask once
+   *
+   * @returns `undefined` when the user cancels
+   */
+  async prepareWrite(
+    pending: PendingWrite,
+    picked: Map<string, string>,
+  ): Promise<PendingWrite | undefined> {
+    return pending;
+  }
+
   searchKeyForTranslations(text: string, locale = Config.sourceLanguage) {
     return this.keys.find(
       (i) => this.getTranslationsByKey(i, false)?.[locale]?.value === text,

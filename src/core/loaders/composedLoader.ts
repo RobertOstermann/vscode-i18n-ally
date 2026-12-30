@@ -130,6 +130,13 @@ export class ComposedLoader extends Loader {
     return { ...pending, features, filepath };
   }
 
+  async prepareWrite(pending: PendingWrite, picked: Map<string, string>) {
+    pending = this.withComponent(pending);
+    const loader = this.loadersReversed.find((l) => l.canHandleWrites(pending));
+    if (!loader) throw new Error(`No locale file for "${pending.keypath}"`);
+    return await loader.prepareWrite(pending, picked);
+  }
+
   async write(
     pendings: PendingWrite | PendingWrite[],
     triggerFulfilled = true,

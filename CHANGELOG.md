@@ -19,8 +19,9 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 - Translations use AI: the new engine `claude` runs the Claude Code CLI, and is the default when it is installed. Otherwise the new engine `vscode` uses the language models in VS Code, for example of GitHub Copilot. Without those, Google Translate is used as before. Set `i18n-ally.translate.engines` to `["google"]` to only use Google.
 - VS Code restores the editor after a restart.
 - The AI engines translate up to 50 messages with one request, which makes translating all missing messages much faster. Translations that lose a placeholder are not used.
+- The new setting `i18n-ally.translate.instructions` tells the AI engines about your tone and terms, for example "Use informal German".
 - The engine `openai` takes the name of any model, and works with other services that have the same API, like Ollama, OpenRouter and Gemini. The default model is `gpt-6-luna`, because OpenAI shut down the old ones.
-- "Extract all hard-coded strings" shows how many strings it found in how many files, and asks before it changes them. It and "Detect hard-coded strings" are no longer experimental.
+- "Extract all hard-coded strings" lists the strings it found, so that you can deselect some before it changes the files. It and "Detect hard-coded strings" are no longer experimental.
 - All texts are translated to every language of the extension. Most of the new ones are machine translations.
 - The extension starts with the workspace, without waiting for an open file.
 - The extension is a much smaller download, and all packages are up to date.
@@ -38,6 +39,8 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 - Translating many keys no longer loses some of the results.
 - "Detect hard-coded strings in current file" marks the strings and opens the list of them. Before, it showed nothing.
 - "Extract all hard-coded strings" adds the messages to the source language, like the extraction of a single text. Before, it used the display language, and could overwrite translations. It also works for folders with pictures, and changes nothing when `i18n-ally.readonly` is on.
+- Canceling the question for the locale file no longer loses a text that is extracted. Extracting all strings asks this only once for each language.
+- A project that changes `i18n-ally.translate.openai.apiRoot` no longer gets the API key from your user settings.
 - Toggling the visibility of a locale works again.
 - The editor highlights the key that is open in its list of keys, and no longer jumps to a wrong position in the file.
 - The settings button of the editor opens the settings of this extension.

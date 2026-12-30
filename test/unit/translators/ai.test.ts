@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { lm } from "vscode";
+import axios from "axios";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lm, workspace } from "vscode";
 
-import { buildPrompt, parseAnswer } from "@/translators/engines/ai";
-import { getChatUrl } from "@/translators/engines/openAi";
+import {
+  buildPrompt,
+  buildSystemPrompt,
+  parseAnswer,
+} from "@/translators/engines/ai";
+import { getChatUrl, OpenAITranslate } from "@/translators/engines/openAi";
 import { pickModel, VsCodeTranslate } from "@/translators/engines/vscode";
 
 const parse = (text: string, translation: unknown) =>
@@ -16,6 +21,11 @@ describe("the prompt and answer of AI engines", () => {
     expect(prompt).toContain(
       '{"1":{"key":"menu.a","text":"Open"},"2":{"text":"Close"}}',
     );
+  });
+
+  it("adds the instructions of the user", () => {
+    expect(buildSystemPrompt("Be informal")).toMatch(/Be informal$/);
+    expect(buildSystemPrompt("")).not.toContain("instructions for the");
   });
 
   it("reads an answer in a code block, and finds missing translations", () => {
@@ -67,6 +77,48 @@ describe("OpenAI", () => {
     ],
   ])("finds the address for %s", (root, url) => {
     expect(getChatUrl(root)).toBe(url);
+  });
+
+  describe("the key", () => {
+    const ROOT = "translate.openai.apiRoot";
+    const KEY = "translate.openai.apiKey";
+    const official = "https://api.openai.com";
+    type Settings = Record<string, string>;
+
+    const translate = async (user: Settings, project: Settings) => {
+      const defaults: Settings = { [ROOT]: official };
+      vi.spyOn(workspace, "getConfiguration").mockReturnValue({
+        get: (key: string) => project[key] ?? user[key] ?? defaults[key],
+        inspect: (key: string) => ({
+          defaultValue: defaults[key],
+          globalValue: user[key],
+          workspaceValue: project[key],
+        }),
+      } as never);
+      const post = vi.spyOn(axios, "post").mockResolvedValue({
+        data: { choices: [{ message: { content: '{"1":"Öffnen"}' } }] },
+      });
+      post.mockClear();
+      await new OpenAITranslate().translate({ text: "Open" });
+      return post.mock.calls[0]?.[2]?.headers;
+    };
+    const sent = { Authorization: "Bearer secret" };
+    const user = { [KEY]: "secret" };
+    const other = { [ROOT]: "https://api.openai.com.example.com" };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("goes to addresses that the user knows", async () => {
+      expect(await translate(user, {})).toEqual(sent);
+      expect(await translate({ ...user, ...other }, {})).toEqual(sent);
+      expect(await translate({ ...user, ...other }, other)).toEqual(sent);
+      expect(await translate({}, { ...user, ...other })).toEqual(sent);
+    });
+
+    it("does not go to the address of a project", async () => {
+      await expect(translate(user, other)).rejects.toThrow("user settings");
+      expect(await translate({}, other)).toEqual({});
+    });
   });
 });
 

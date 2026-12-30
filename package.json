@@ -649,6 +649,12 @@
           "default": false,
           "description": "%config.translate_override_existing%"
         },
+        "i18n-ally.translate.instructions": {
+          "type": "string",
+          "default": "",
+          "editPresentation": "multilineText",
+          "description": "%config.translate.instructions%"
+        },
         "i18n-ally.translate.claude.path": {
           "type": "string",
           "default": "claude",

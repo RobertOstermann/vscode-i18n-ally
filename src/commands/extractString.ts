@@ -166,7 +166,7 @@ async function extractOrInsert(
       return;
     }
 
-    await extractHardStrings(document, [
+    const isExtracted = await extractHardStrings(document, [
       {
         range,
         replaceTo: replacer,
@@ -175,6 +175,8 @@ async function extractOrInsert(
         locale,
       },
     ]);
+    if (!isExtracted)
+      window.showWarningMessage(i18n.t("prompt.extraction_canceled"));
   };
 
   // create and init a QuickPick for the path

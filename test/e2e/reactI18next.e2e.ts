@@ -46,6 +46,24 @@ describe("React with i18next", () => {
     assert(marked);
   });
 
+  it("extracts nothing without a locale file for the message", async () => {
+    const { CurrentFile } = getInternals();
+    const picked = new Map<string, string>();
+    const pending = { keypath: "plain-text", locale: "en", value: "Text" };
+
+    // there are two files, so it asks
+    const question = CurrentFile.loader.prepareWrite(pending, picked);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await commands.executeCommand("workbench.action.closeQuickOpen");
+    assert.strictEqual(await question, undefined);
+
+    // and not again when it knows the file
+    const file = getWorkspacePath("public/locales/en/translation.json");
+    picked.set("en", file);
+    const write = await CurrentFile.loader.prepareWrite(pending, picked);
+    assert.strictEqual(write?.filepath, file);
+  });
+
   it("renames a key with a namespace", async () => {
     const { Global } = getInternals();
     await Global.reviews.setDescription("pages.home.title", "The page title");

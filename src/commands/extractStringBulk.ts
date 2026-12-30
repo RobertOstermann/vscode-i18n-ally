@@ -16,6 +16,11 @@ import { Log } from "@/utils/log";
 
 import { Commands } from "./commands";
 
+interface FoundStrings {
+  document: TextDocument;
+  detections: DetectionResult[];
+}
+
 /** The files of the selection in the explorer, or else the open file. */
 async function getDocuments(selected: unknown): Promise<TextDocument[]> {
   // call from command palette
@@ -70,6 +75,34 @@ function getExtracts(document: TextDocument, detections: DetectionResult[]) {
   });
 }
 
+/** Lists all strings, and returns the ones that the user keeps selected. */
+async function pickDetections(found: FoundStrings[]) {
+  const items = found.flatMap(({ document, detections }) =>
+    detections.map((detection) => ({
+      label: detection.text.trim().replace(/\s+/g, " "),
+      description: `${workspace.asRelativePath(document.uri)}:${document.positionAt(detection.start).line + 1}`,
+      picked: true,
+      detection,
+    })),
+  );
+  const picked = await window.showQuickPick(items, {
+    title: i18n.t("prompt.extract_hard_strings_title", Config.sourceLanguage),
+    placeHolder: i18n.t("prompt.extract_hard_strings_select"),
+    canPickMany: true,
+    ignoreFocusOut: true,
+    matchOnDescription: true,
+  });
+  if (!picked) return undefined;
+
+  const selected = new Set(picked.map(({ detection }) => detection));
+  return found
+    .map(({ document, detections }) => ({
+      document,
+      detections: detections.filter((i) => selected.has(i)),
+    }))
+    .filter(({ detections }) => detections.length);
+}
+
 export async function batchHardStringExtraction(
   _clicked?: unknown,
   selected?: unknown,
@@ -81,7 +114,7 @@ export async function batchHardStringExtraction(
 
   const documents = await getDocuments(selected);
   const isOpenFile = !Array.isArray(selected);
-  const found: { document: TextDocument; detections: DetectionResult[] }[] = [];
+  const found: FoundStrings[] = [];
   for (const document of documents) {
     try {
       const detections = await detectHardStrings(document, isOpenFile);
@@ -94,30 +127,23 @@ export async function batchHardStringExtraction(
     }
   }
 
-  const count = found.reduce((sum, i) => sum + i.detections.length, 0);
-  if (!count) {
+  if (!found.length) {
     window.showInformationMessage(i18n.t("prompt.no_hard_strings"));
     return;
   }
 
-  const Yes = i18n.t("prompt.button_yes");
-  const answer = await window.showWarningMessage(
-    i18n.t(
-      "prompt.extract_hard_strings_confirm",
-      count,
-      found.length,
-      Config.sourceLanguage,
-    ),
-    { modal: true },
-    Yes,
-  );
-  if (answer !== Yes) return;
+  const selection = await pickDetections(found);
+  if (!selection?.length) return;
 
-  for (const { document, detections } of found) {
+  const picked = new Map<string, string>();
+  for (const { document, detections } of selection) {
     try {
       Log.info(`📤 Extracting [${detections.length}] ${document.uri.fsPath}`);
       const extracts = getExtracts(document, detections);
-      await extractHardStrings(document, extracts, true);
+      if (!(await extractHardStrings(document, extracts, true, picked))) {
+        window.showWarningMessage(i18n.t("prompt.extraction_canceled"));
+        return;
+      }
     } catch (e) {
       Log.error(`Failed to extract ${document.fileName}`);
       Log.error(e, false);
