@@ -21,6 +21,7 @@ This version rebuilds the extension on current tools. Settings, commands and fil
   - The description of a key is edited in place, and reviews show who wrote them and when.
 - Translations use AI: the new engine `claude` runs the Claude Code CLI, and is the default when it is installed. Otherwise the new engine `vscode` uses the language models in VS Code, for example of GitHub Copilot. Without those, Google Translate is used as before. Set `i18n-ally.translate.engines` to `["google"]` to only use Google.
 - VS Code restores the editor after a restart.
+- Every view has its own icon, which shows when you move it to another place in VS Code.
 - The AI engines translate up to 50 messages with one request, which makes translating all missing messages much faster. Translations that lose a placeholder are not used.
 - The new setting `i18n-ally.translate.instructions` tells the AI engines about your tone and terms, for example "Use informal German".
 - The engine `openai` takes the name of any model, and works with other services that have the same API, like Ollama, OpenRouter and Gemini. The default model is `gpt-6-luna`, because OpenAI shut down the old ones.

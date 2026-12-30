@@ -1209,6 +1209,7 @@
         {
           "id": "i18n-ally-locales-file-explorer",
           "name": "%view.i18n_keys%",
+          "icon": "$(globe)",
           "when": "i18n-ally-enabled"
         }
       ],
@@ -1216,26 +1217,31 @@
         {
           "id": "i18n-ally-locales-sidebar-file",
           "name": "%view.current_file%",
+          "icon": "$(file-code)",
           "when": "i18n-ally-enabled"
         },
         {
           "id": "i18n-ally-locales-progress",
           "name": "%view.progress%",
+          "icon": "$(graph)",
           "when": "i18n-ally-enabled"
         },
         {
           "id": "i18n-ally-locales-tree",
           "name": "%view.tree%",
+          "icon": "$(list-tree)",
           "when": "i18n-ally-enabled"
         },
         {
           "id": "i18n-ally-locales-usage",
           "name": "%view.usage%",
+          "icon": "$(references)",
           "when": "i18n-ally-enabled"
         },
         {
           "id": "i18n-ally-help-feedback",
           "name": "%view.help_feedback%",
+          "icon": "$(question)",
           "when": "i18n-ally-enabled"
         }
       ]
