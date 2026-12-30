@@ -1,0 +1,1084 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Tree items > shows a language that is hidden or displayed 1`] = `
+{
+  "command": undefined,
+  "context": "progress-notsource-show-openable",
+  "description": "⣿⣿⣇⣀⣀⣀⣀⣀  33.3%  (1/3)  display",
+  "icon": "res/dark/hidden.svg",
+  "id": undefined,
+  "label": "de",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows a language that is hidden or displayed 2`] = `
+{
+  "command": undefined,
+  "context": "progress-notsource-notdisply-show-openable",
+  "description": "⣿⣿⣇⣀⣀⣀⣀⣀  33.3%  (1/3)",
+  "icon": "res/dark/hidden.svg",
+  "id": undefined,
+  "label": "de",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows hard-coded strings 1`] = `
+{
+  "command": undefined,
+  "context": "i18n-ally-hard-string-root",
+  "description": "view.current_file_hard_strings_expand_to_detect",
+  "icon": "res/light/symbol-string.svg",
+  "id": undefined,
+  "label": "view.current_file_hard_strings",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows hard-coded strings 2`] = `
+{
+  "command": undefined,
+  "context": "i18n-ally-hard-string-root",
+  "description": "0",
+  "icon": "res/light/symbol-string.svg",
+  "id": undefined,
+  "label": "view.current_file_hard_strings",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows hard-coded strings 3`] = `
+{
+  "context": "i18n-ally-hard-string-item",
+  "description": undefined,
+  "icon": undefined,
+  "id": undefined,
+  "label": "Hello",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows places in the code, and links 1`] = `
+{
+  "command": [
+    "vscode.open",
+    [
+      "file.ts",
+      {
+        "selection": {
+          "end": {
+            "character": 2,
+            "line": 4,
+          },
+          "start": {
+            "character": 2,
+            "line": 4,
+          },
+        },
+      },
+    ],
+  ],
+  "context": undefined,
+  "description": "5:3",
+  "icon": undefined,
+  "id": undefined,
+  "label": "file.ts",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows places in the code, and links 2`] = `
+{
+  "command": [
+    "i18n-ally.open-url",
+    [
+      "https://x",
+    ],
+  ],
+  "context": undefined,
+  "description": undefined,
+  "icon": "res/light/help.svg",
+  "id": undefined,
+  "label": "Docs",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [],
+          "command": undefined,
+          "context": "record-writable-openable-editable",
+          "description": "Home",
+          "icon": "res/flags/us.svg",
+          "id": undefined,
+          "label": "en",
+          "state": 0,
+          "tooltip": "home.title",
+        },
+        {
+          "children": [],
+          "command": undefined,
+          "context": "record-writable-openable-translatable-editable",
+          "description": "Start",
+          "icon": "res/flags/de.svg",
+          "id": undefined,
+          "label": "de",
+          "state": 0,
+          "tooltip": "home.title",
+        },
+      ],
+      "command": undefined,
+      "context": "node-writable-openable-translatable-editable",
+      "description": "Home",
+      "icon": "res/light/string.svg",
+      "id": undefined,
+      "label": "home.title",
+      "state": 1,
+      "tooltip": "home.title",
+    },
+  ],
+  "command": undefined,
+  "context": undefined,
+  "description": "1",
+  "icon": "res/light/checkmark.svg",
+  "id": undefined,
+  "label": "view.current_file_keys_in_use",
+  "state": 2,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 2`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [],
+          "command": undefined,
+          "context": "record-writable-editable",
+          "description": "",
+          "icon": "res/flags/us.svg",
+          "id": undefined,
+          "label": "en",
+          "state": 0,
+          "tooltip": "nothing",
+        },
+        {
+          "children": [],
+          "command": undefined,
+          "context": "record-writable-translatable-editable",
+          "description": "",
+          "icon": "res/flags/de.svg",
+          "id": undefined,
+          "label": "de",
+          "state": 0,
+          "tooltip": "nothing",
+        },
+      ],
+      "command": undefined,
+      "context": "node-writable-translatable-editable",
+      "description": "",
+      "icon": "res/light/icon-unknown.svg",
+      "id": undefined,
+      "label": "nothing",
+      "state": 1,
+      "tooltip": "nothing",
+    },
+  ],
+  "command": undefined,
+  "context": undefined,
+  "description": "1",
+  "icon": "res/light/warning.svg",
+  "id": undefined,
+  "label": "view.current_file_keys_not_found 1",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 3`] = `
+{
+  "children": [],
+  "command": undefined,
+  "context": "i18n-ally-hard-string-root",
+  "description": "view.current_file_hard_strings_not_supported plaintext",
+  "icon": "res/light/symbol-string-gray.svg",
+  "id": undefined,
+  "label": "view.current_file_hard_strings",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 4`] = `
+{
+  "children": [],
+  "command": undefined,
+  "context": undefined,
+  "description": "0",
+  "icon": "res/light/checkmark.svg",
+  "id": undefined,
+  "label": "view.current_file_keys_in_use",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 5`] = `
+{
+  "children": [],
+  "command": undefined,
+  "context": undefined,
+  "description": "0",
+  "icon": "res/light/warning.svg",
+  "id": undefined,
+  "label": "view.current_file_keys_not_found 0",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the current file 6`] = `
+{
+  "children": [],
+  "command": undefined,
+  "context": "i18n-ally-hard-string-root",
+  "description": "view.current_file_hard_strings_not_supported plaintext",
+  "icon": "res/light/symbol-string-gray.svg",
+  "id": undefined,
+  "label": "view.current_file_hard_strings",
+  "state": 0,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the progress, with the reviews 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "Hi",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "home.text",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "Hi",
+          "icon": "res/light/string.svg",
+          "id": undefined,
+          "label": "home.text",
+          "state": 1,
+          "tooltip": "home.text",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "Home",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "home.title",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "Home",
+          "icon": "res/light/string.svg",
+          "id": undefined,
+          "label": "home.title",
+          "state": 1,
+          "tooltip": "home.title",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "one",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "list[0]",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "one",
+          "icon": "res/light/string.svg",
+          "id": undefined,
+          "label": "list[0]",
+          "state": 1,
+          "tooltip": "list[0]",
+        },
+      ],
+      "command": undefined,
+      "context": undefined,
+      "description": undefined,
+      "icon": "res/light/checkmark.svg",
+      "id": "progress-en-view.progress_submenu.translated_keys",
+      "label": "view.progress_submenu.translated_keys (3)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [],
+      "command": undefined,
+      "context": "",
+      "description": undefined,
+      "icon": "res/light/warning.svg",
+      "id": "progress-en-view.progress_submenu.empty_keys",
+      "label": "view.progress_submenu.empty_keys (0)",
+      "state": 0,
+      "tooltip": undefined,
+    },
+    {
+      "children": [],
+      "command": undefined,
+      "context": "fulfillable",
+      "description": undefined,
+      "icon": "res/light/icon-unknown.svg",
+      "id": "progress-en-view.progress_submenu.missing_keys",
+      "label": "view.progress_submenu.missing_keys (0)",
+      "state": 0,
+      "tooltip": undefined,
+    },
+  ],
+  "command": undefined,
+  "context": "progress-openable",
+  "description": "⣿⣿⣿⣿⣿⣿⣿⣿  100%  (3/3)  source",
+  "icon": "res/flags/us.svg",
+  "id": undefined,
+  "label": "en",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the progress, with the reviews 2`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-translatable-editable",
+              "description": "Start",
+              "icon": "res/flags/de.svg",
+              "id": undefined,
+              "label": "de",
+              "state": 0,
+              "tooltip": "home.title",
+            },
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "Home",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "home.title",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "Start",
+          "icon": "res/light/string.svg",
+          "id": undefined,
+          "label": "home.title",
+          "state": 1,
+          "tooltip": "home.title",
+        },
+      ],
+      "command": undefined,
+      "context": undefined,
+      "description": undefined,
+      "icon": "res/light/checkmark.svg",
+      "id": "progress-de-view.progress_submenu.translated_keys",
+      "label": "view.progress_submenu.translated_keys (1)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-translatable-editable",
+              "description": "",
+              "icon": "res/flags/de.svg",
+              "id": undefined,
+              "label": "de",
+              "state": 0,
+              "tooltip": "home.text",
+            },
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "Hi",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "home.text",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "",
+          "icon": "res/light/string-missing.svg",
+          "id": undefined,
+          "label": "home.text",
+          "state": 1,
+          "tooltip": "home.text",
+        },
+      ],
+      "command": undefined,
+      "context": "translatable",
+      "description": undefined,
+      "icon": "res/light/warning.svg",
+      "id": "progress-de-view.progress_submenu.empty_keys",
+      "label": "view.progress_submenu.empty_keys (1)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-translatable-editable",
+              "description": "",
+              "icon": "res/flags/de.svg",
+              "id": undefined,
+              "label": "de",
+              "state": 0,
+              "tooltip": "list[0]",
+            },
+            {
+              "children": [],
+              "command": undefined,
+              "context": "record-writable-openable-editable",
+              "description": "one",
+              "icon": "res/flags/us.svg",
+              "id": undefined,
+              "label": "en",
+              "state": 0,
+              "tooltip": "list[0]",
+            },
+          ],
+          "command": undefined,
+          "context": "node-writable-openable-translatable-editable",
+          "description": "",
+          "icon": "res/light/string-missing.svg",
+          "id": undefined,
+          "label": "list[0]",
+          "state": 1,
+          "tooltip": "list[0]",
+        },
+      ],
+      "command": undefined,
+      "context": "translatable-fulfillable",
+      "description": undefined,
+      "icon": "res/light/icon-unknown.svg",
+      "id": "progress-de-view.progress_submenu.missing_keys",
+      "label": "view.progress_submenu.missing_keys (1)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [],
+      "command": undefined,
+      "context": undefined,
+      "description": "——",
+      "icon": undefined,
+      "id": undefined,
+      "label": "",
+      "state": 0,
+      "tooltip": undefined,
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "command": [
+            "i18n-ally.open-in-editor",
+            [
+              {
+                "comment": "1",
+                "keypath": "home.title",
+                "locale": "de",
+              },
+            ],
+          ],
+          "context": undefined,
+          "description": "Please check  ・ "home.title"",
+          "icon": {
+            "value": "https://www.gravatar.com/avatar/499ddaad9df107bf7107a3e2c0064800?s=64&d=identicon",
+          },
+          "id": "request_change_1",
+          "label": "Test",
+          "state": 0,
+          "tooltip": undefined,
+        },
+        {
+          "children": [],
+          "command": [
+            "i18n-ally.open-in-editor",
+            [
+              {
+                "comment": "2",
+                "keypath": "home.title",
+                "locale": "de",
+              },
+            ],
+          ],
+          "context": undefined,
+          "description": "・ "home.title"",
+          "icon": {
+            "value": "https://www.gravatar.com/avatar/499ddaad9df107bf7107a3e2c0064800?s=64&d=identicon",
+          },
+          "id": "request_change_2",
+          "label": "review.unknown_user",
+          "state": 0,
+          "tooltip": undefined,
+        },
+      ],
+      "command": undefined,
+      "context": undefined,
+      "description": undefined,
+      "icon": "res/dark/review-request-change.svg",
+      "id": "review-request-changes-de",
+      "label": "review.request_change_messages (2)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "command": [
+            "i18n-ally.review.apply-suggestion",
+            [
+              {
+                "comment": "Please check",
+                "id": "1",
+                "keypath": "home.title",
+                "locale": "de",
+                "suggestion": "Beginn",
+                "type": "request_change",
+                "user": {
+                  "email": "",
+                  "name": "Test",
+                },
+              },
+            ],
+          ],
+          "context": undefined,
+          "description": "Beginn  ・ "home.title"",
+          "icon": {
+            "value": "https://www.gravatar.com/avatar/499ddaad9df107bf7107a3e2c0064800?s=64&d=identicon",
+          },
+          "id": "suggestion_1",
+          "label": "Test",
+          "state": 0,
+          "tooltip": undefined,
+        },
+      ],
+      "command": undefined,
+      "context": undefined,
+      "description": undefined,
+      "icon": "res/dark/review-suggestions.svg",
+      "id": "review-suggestions-de",
+      "label": "review.suggestions (1)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "command": [
+            "i18n-ally.review.apply-translation",
+            [
+              {
+                "keypath": "home.title",
+                "locale": "de",
+                "source": "Home",
+                "text": "Zuhause",
+                "time": "",
+              },
+            ],
+          ],
+          "context": undefined,
+          "description": "Zuhause",
+          "icon": "res/light/translate.svg",
+          "id": "translation-candidate-de-home.title",
+          "label": "home.title",
+          "state": 0,
+          "tooltip": undefined,
+        },
+      ],
+      "command": undefined,
+      "context": "translation-candidate",
+      "description": undefined,
+      "icon": "res/dark/translate-colored.svg",
+      "id": "review-translation-candidates-de",
+      "label": "review.translation_candidates (1)",
+      "state": 1,
+      "tooltip": undefined,
+    },
+  ],
+  "command": undefined,
+  "context": "progress-notsource-notdisply-hide-openable",
+  "description": "⣿⣿⣇⣀⣀⣀⣀⣀  33.3%  (1/3)",
+  "icon": "res/flags/de.svg",
+  "id": undefined,
+  "label": "de",
+  "state": 1,
+  "tooltip": undefined,
+}
+`;
+
+exports[`Tree items > shows the tree 1`] = `
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-openable-editable",
+            "description": "Home",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "home.title",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-openable-translatable-editable",
+            "description": "Start",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "home.title",
+          },
+        ],
+        "command": undefined,
+        "context": "node-writable-openable-translatable-editable",
+        "description": "Home",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "title",
+        "state": 1,
+        "tooltip": "home.title",
+      },
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-openable-editable",
+            "description": "Hi",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "home.text",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-openable-translatable-editable",
+            "description": "",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "home.text",
+          },
+        ],
+        "command": undefined,
+        "context": "node-writable-openable-translatable-editable",
+        "description": "Hi",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "text",
+        "state": 1,
+        "tooltip": "home.text",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/namespace.svg",
+    "id": undefined,
+    "label": "home",
+    "state": 1,
+    "tooltip": "home",
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-openable-editable",
+            "description": "one",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "list[0]",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-writable-translatable-editable",
+            "description": "",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "list[0]",
+          },
+        ],
+        "command": undefined,
+        "context": "node-writable-openable-translatable-editable",
+        "description": "one",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "0",
+        "state": 1,
+        "tooltip": "list[0]",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/collection.svg",
+    "id": undefined,
+    "label": "list",
+    "state": 1,
+    "tooltip": "list",
+  },
+]
+`;
+
+exports[`Tree items > shows the tree when it is readonly 1`] = `
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly-openable",
+            "description": "Home",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "home.title",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly-openable",
+            "description": "Start",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "home.title",
+          },
+        ],
+        "command": undefined,
+        "context": "node-readonly-openable",
+        "description": "Home",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "title",
+        "state": 1,
+        "tooltip": "home.title",
+      },
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly-openable",
+            "description": "Hi",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "home.text",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly-openable",
+            "description": "",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "home.text",
+          },
+        ],
+        "command": undefined,
+        "context": "node-readonly-openable",
+        "description": "Hi",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "text",
+        "state": 1,
+        "tooltip": "home.text",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/namespace.svg",
+    "id": undefined,
+    "label": "home",
+    "state": 1,
+    "tooltip": "home",
+  },
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly-openable",
+            "description": "one",
+            "icon": "res/flags/us.svg",
+            "id": undefined,
+            "label": "en",
+            "state": 0,
+            "tooltip": "list[0]",
+          },
+          {
+            "children": [],
+            "command": undefined,
+            "context": "record-readonly",
+            "description": "",
+            "icon": "res/flags/de.svg",
+            "id": undefined,
+            "label": "de",
+            "state": 0,
+            "tooltip": "list[0]",
+          },
+        ],
+        "command": undefined,
+        "context": "node-readonly-openable",
+        "description": "one",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "0",
+        "state": 1,
+        "tooltip": "list[0]",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/collection.svg",
+    "id": undefined,
+    "label": "list",
+    "state": 1,
+    "tooltip": "list",
+  },
+]
+`;
+
+exports[`Tree items > shows the tree when keys open in the editor 1`] = `
+[
+  {
+    "children": [
+      {
+        "children": [],
+        "command": [
+          "i18n-ally.open-in-editor",
+          [
+            "<item>",
+          ],
+        ],
+        "context": "node-writable-openable",
+        "description": "Home",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "title",
+        "state": 0,
+        "tooltip": "home.title",
+      },
+      {
+        "children": [],
+        "command": [
+          "i18n-ally.open-in-editor",
+          [
+            "<item>",
+          ],
+        ],
+        "context": "node-writable-openable",
+        "description": "Hi",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "text",
+        "state": 0,
+        "tooltip": "home.text",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/namespace.svg",
+    "id": undefined,
+    "label": "home",
+    "state": 1,
+    "tooltip": "home",
+  },
+  {
+    "children": [
+      {
+        "children": [],
+        "command": [
+          "i18n-ally.open-in-editor",
+          [
+            "<item>",
+          ],
+        ],
+        "context": "node-writable-openable",
+        "description": "one",
+        "icon": "res/light/string.svg",
+        "id": undefined,
+        "label": "0",
+        "state": 0,
+        "tooltip": "list[0]",
+      },
+    ],
+    "command": undefined,
+    "context": "tree-writable",
+    "description": "",
+    "icon": "res/light/collection.svg",
+    "id": undefined,
+    "label": "list",
+    "state": 1,
+    "tooltip": "list",
+  },
+]
+`;
+
+exports[`Tree items > shows the usage report 1`] = `
+[
+  {
+    "command": undefined,
+    "context": "usage_active",
+    "description": undefined,
+    "icon": "res/light/checkmark.svg",
+    "id": "usage-root-active",
+    "label": "view.usage_keys_in_use 1",
+    "state": 1,
+    "tooltip": undefined,
+  },
+  {
+    "command": undefined,
+    "context": "usage_idle",
+    "description": undefined,
+    "icon": "res/light/warning.svg",
+    "id": "usage-root-idle",
+    "label": "view.usage_keys_not_in_use 1",
+    "state": 1,
+    "tooltip": undefined,
+  },
+  {
+    "command": undefined,
+    "context": "usage_missing",
+    "description": undefined,
+    "icon": "res/light/icon-unknown.svg",
+    "id": "usage-root-missing",
+    "label": "view.usage_keys_missing 1",
+    "state": 1,
+    "tooltip": undefined,
+  },
+  {
+    "command": undefined,
+    "context": "",
+    "description": "Home",
+    "icon": "res/light/string.svg",
+    "id": undefined,
+    "label": "home.title (2)",
+    "state": 1,
+    "tooltip": "home.title",
+  },
+  {
+    "command": undefined,
+    "context": "node-writable-editable-openable-key_idle",
+    "description": "Hi",
+    "icon": "res/light/string.svg",
+    "id": undefined,
+    "label": "home.text",
+    "state": 0,
+    "tooltip": "home.text",
+  },
+  {
+    "command": undefined,
+    "context": "",
+    "description": "",
+    "icon": "res/light/icon-unknown.svg",
+    "id": undefined,
+    "label": "nothing (1)",
+    "state": 1,
+    "tooltip": "nothing",
+  },
+]
+`;

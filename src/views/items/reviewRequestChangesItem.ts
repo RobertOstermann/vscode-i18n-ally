@@ -13,7 +13,7 @@ export class ReviewRequestChangesItem extends BaseTreeItem {
     ctx: ExtensionContext,
     public readonly comment: ReviewCommentWithMeta,
   ) {
-    super(ctx);
+    super(ctx, comment.user?.name || i18n.t("review.unknown_user"));
     this.id = `request_change_${comment.id}`;
     this.command = {
       title: i18n.t("command.open_in_editor"),
@@ -26,22 +26,8 @@ export class ReviewRequestChangesItem extends BaseTreeItem {
         },
       ],
     };
+    this.iconPath = Uri.parse(getAvatarFromEmail(comment.user?.email));
+    const text = comment.comment ? `${comment.comment}  ` : "";
+    this.description = `${text}・ "${comment.keypath}"`;
   }
-
-  // @ts-expect-error
-  get iconPath() {
-    return Uri.parse(getAvatarFromEmail(this.comment.user?.email));
-  }
-
-  getLabel() {
-    return this.comment.user?.name || i18n.t("review.unknown_user");
-  }
-
-  // @ts-expect-error
-  get description() {
-    const comment = this.comment.comment ? `${this.comment.comment}  ` : "";
-    return `${comment}・ "${this.comment.keypath}"`;
-  }
-
-  set description(_) {}
 }

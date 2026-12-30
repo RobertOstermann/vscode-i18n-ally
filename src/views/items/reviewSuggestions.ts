@@ -13,18 +13,10 @@ export class ReviewSuggestions extends BaseTreeItem {
     locale: string,
     public readonly comments: ReviewCommentWithMeta[],
   ) {
-    super(ctx);
+    super(ctx, `${i18n.t("review.suggestions")} (${comments.length})`);
     this.id = `review-suggestions-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("review-suggestions", false);
-  }
-
-  getLabel() {
-    return `${i18n.t("review.suggestions")} (${this.comments.length})`;
+    this.iconPath = this.getIcon("review-suggestions", false);
   }
 
   async getChildren() {

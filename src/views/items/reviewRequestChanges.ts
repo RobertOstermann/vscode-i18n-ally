@@ -13,18 +13,13 @@ export class ReviewRequestChangesRoot extends BaseTreeItem {
     locale: string,
     public readonly comments: ReviewCommentWithMeta[],
   ) {
-    super(ctx);
+    super(
+      ctx,
+      `${i18n.t("review.request_change_messages")} (${comments.length})`,
+    );
     this.id = `review-request-changes-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("review-request-change", false);
-  }
-
-  getLabel() {
-    return `${i18n.t("review.request_change_messages")} (${this.comments.length})`;
+    this.iconPath = this.getIcon("review-request-change", false);
   }
 
   async getChildren() {

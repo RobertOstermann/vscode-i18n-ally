@@ -10,51 +10,34 @@ import { BaseTreeItem } from "./base";
 import { HardStringDetectResultItem } from "./hardStringDetectResultItem";
 
 export class CurrentFileExtractionItem extends BaseTreeItem {
-  langId = "unknown";
-
   constructor(readonly provider: CurrentFileLocalesTreeProvider) {
-    super(provider.ctx);
+    super(provider.ctx, i18n.t("view.current_file_hard_strings"));
 
     this.contextValue = "i18n-ally-hard-string-root";
 
-    this.langId = window.activeTextEditor?.document.languageId || "unknown";
-    if (
-      this.langId &&
-      Global.getExtractionFrameworksByLang(this.langId).length
-    ) {
+    const langId = window.activeTextEditor?.document.languageId || "unknown";
+    if (Global.getExtractionFrameworksByLang(langId).length) {
       this.collapsibleState = Config.extractAutoDetect
         ? TreeItemCollapsibleState.Expanded
         : TreeItemCollapsibleState.Collapsed;
+      this.iconPath = this.getIcon("symbol-string");
+      this.description = this.getCount();
     } else {
       this.collapsibleState = TreeItemCollapsibleState.None;
-    }
-  }
-
-  getLabel() {
-    return i18n.t("view.current_file_hard_strings");
-  }
-
-  // @ts-expect-error
-  get description() {
-    if (this.collapsibleState === TreeItemCollapsibleState.None) {
-      return i18n.t(
+      this.iconPath = this.getIcon("symbol-string-gray");
+      this.description = i18n.t(
         "view.current_file_hard_strings_not_supported",
-        this.langId,
+        langId,
       );
-    } else {
-      const length = CurrentFile.hardStrings?.length;
-      if (length !== undefined) return length.toString();
-      return this.collapsibleState === TreeItemCollapsibleState.Collapsed
-        ? i18n.t("view.current_file_hard_strings_expand_to_detect")
-        : "";
     }
   }
 
-  // @ts-expect-error
-  get iconPath() {
-    if (this.collapsibleState === TreeItemCollapsibleState.None)
-      return this.getIcon("symbol-string-gray");
-    else return this.getIcon("symbol-string");
+  private getCount() {
+    const length = CurrentFile.hardStrings?.length;
+    if (length !== undefined) return length.toString();
+    return this.collapsibleState === TreeItemCollapsibleState.Collapsed
+      ? i18n.t("view.current_file_hard_strings_expand_to_detect")
+      : "";
   }
 
   async getChildren() {

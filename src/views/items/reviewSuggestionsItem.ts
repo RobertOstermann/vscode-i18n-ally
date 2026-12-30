@@ -13,31 +13,15 @@ export class ReviewSuggestionsItem extends BaseTreeItem {
     ctx: ExtensionContext,
     public readonly comment: ReviewCommentWithMeta,
   ) {
-    super(ctx);
+    super(ctx, comment.user?.name || i18n.t("review.unknown_user"));
     this.id = `suggestion_${comment.id}`;
     this.command = {
       title: i18n.t("review.apply_suggestion"),
       command: Commands.review_apply_suggestion,
       arguments: [comment],
     };
+    this.iconPath = Uri.parse(getAvatarFromEmail(comment.user?.email));
+    const text = comment.suggestion ? `${comment.suggestion}  ` : "";
+    this.description = `${text}・ "${comment.keypath}"`;
   }
-
-  // @ts-expect-error
-  get iconPath() {
-    return Uri.parse(getAvatarFromEmail(this.comment.user?.email));
-  }
-
-  getLabel() {
-    return this.comment.user?.name || i18n.t("review.unknown_user");
-  }
-
-  // @ts-expect-error
-  get description() {
-    const suggestion = this.comment.suggestion
-      ? `${this.comment.suggestion}  `
-      : "";
-    return `${suggestion}・ "${this.comment.keypath}"`;
-  }
-
-  set description(_) {}
 }

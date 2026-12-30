@@ -7,8 +7,7 @@ import { BaseTreeItem } from "./base";
 
 export class FeedbackItem extends BaseTreeItem {
   constructor(ctx: ExtensionContext, define: FeedbackItemDefinition) {
-    super(ctx);
-    this.getLabel = () => define.text;
+    super(ctx, define.text);
     this.iconPath = define.icon.startsWith("$")
       ? define.icon
       : this.getIcon(define.icon);

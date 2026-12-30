@@ -2,9 +2,6 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     "target": "es2023",
-    // The tree items rely on it: a field set in a base class must go through the
-    // accessor of the subclass (`collapsibleState`) instead of replacing it
-    "useDefineForClassFields": false,
     "module": "preserve",
     "lib": ["ES2023"],
 

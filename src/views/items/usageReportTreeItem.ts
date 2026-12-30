@@ -20,41 +20,30 @@ export class UsageReportTreeItem extends LocaleTreeItem {
         new LocaleNode({ shadow: true, keypath: usage.keypath }),
       true,
     );
-  }
 
-  get length() {
-    return this.usage.occurrences.length;
-  }
-
-  get label() {
-    if (this.length) return `${super.label} (${this.length})`;
-    return super.label;
-  }
-
-  set label(_) {}
-  get contextValue() {
-    if (!this.length) {
-      const values: string[] = [this.node.type];
-
-      if (!this.node.readonly) {
-        values.push("writable");
-        if (NodeHelper.isEditable(this.node)) values.push("editable");
-      }
-
-      if (NodeHelper.isOpenable(this.node)) values.push("openable");
-
-      values.push(`key_${this.type}`);
-
-      return values.join("-");
+    const { length } = usage.occurrences;
+    if (length) {
+      this.label = `${this.label} (${length})`;
+      this.collapsibleState = TreeItemCollapsibleState.Collapsed;
+      this.contextValue = "";
+    } else {
+      this.collapsibleState = TreeItemCollapsibleState.None;
+      this.contextValue = this.getUnusedContext();
     }
-    return "";
   }
 
-  get collapsibleState() {
-    return this.length
-      ? TreeItemCollapsibleState.Collapsed
-      : TreeItemCollapsibleState.None;
-  }
+  private getUnusedContext() {
+    const values: string[] = [this.node.type];
 
-  set collapsibleState(_) {}
+    if (!this.node.readonly) {
+      values.push("writable");
+      if (NodeHelper.isEditable(this.node)) values.push("editable");
+    }
+
+    if (NodeHelper.isOpenable(this.node)) values.push("openable");
+
+    values.push(`key_${this.type}`);
+
+    return values.join("-");
+  }
 }

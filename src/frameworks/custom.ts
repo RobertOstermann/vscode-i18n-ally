@@ -41,24 +41,22 @@ export class CustomFramework extends Framework {
 
   load(root: string) {
     this.startWatch(root);
-    const filename = path.resolve(root, customFrameworkConfigFilename);
+    this.data = this.read(path.resolve(root, customFrameworkConfigFilename));
+    this.monopoly = this.data?.monopoly || false;
+    return !!this.data;
+  }
 
-    if (!fs.existsSync(filename)) {
-      this.data = undefined;
-      return false;
-    }
+  private read(filename: string): CustomFrameworkConfig | undefined {
+    if (!fs.existsSync(filename)) return;
 
     try {
-      const raw = File.readSync(filename);
-      this.data = YAML.load(raw) as any;
+      const data = YAML.load(File.readSync(filename)) as CustomFrameworkConfig;
       Log.info(
-        `🍱 Custom framework setting loaded. \n${JSON.stringify(this.data, null, 2)}\n`,
+        `🍱 Custom framework setting loaded. \n${JSON.stringify(data, null, 2)}\n`,
       );
-      return true;
+      return data ?? {};
     } catch (e) {
       Log.error(e);
-      this.data = undefined;
-      return false;
     }
   }
 
@@ -71,13 +69,6 @@ export class CustomFramework extends Framework {
       this.data?.usageMatchRegex ?? this.data?.keyMatchReg ?? [],
     );
   }
-
-  // @ts-expect-error
-  get monopoly() {
-    return this.data?.monopoly || false;
-  }
-
-  set monopoly(_) {}
 
   refactorTemplates(keypath: string) {
     return (this.data?.refactorTemplates || ["$1"]).map((i) =>

@@ -4,31 +4,15 @@ import { TreeItem } from "vscode";
 import { Config } from "@/core/config";
 
 export abstract class BaseTreeItem extends TreeItem {
-  private _label = "";
-
-  constructor(public readonly ctx: ExtensionContext) {
-    super("");
+  constructor(
+    public readonly ctx: ExtensionContext,
+    label = "",
+  ) {
+    super(label);
   }
 
   async getChildren(): Promise<BaseTreeItem[]> {
     return [];
-  }
-
-  protected getLabel() {
-    return this._label;
-  }
-
-  protected setLabel(value: string) {
-    this._label = value;
-  }
-
-  // @ts-expect-error
-  get label() {
-    return this.getLabel();
-  }
-
-  set label(v) {
-    this.setLabel(v);
   }
 
   getIcon(name: string, themed = true) {

@@ -1,4 +1,4 @@
-import type { Command, ExtensionContext, Location } from "vscode";
+import type { ExtensionContext, Location } from "vscode";
 import { TreeItem } from "vscode";
 
 export class LocationTreeItem extends TreeItem {
@@ -7,24 +7,12 @@ export class LocationTreeItem extends TreeItem {
     public readonly location: Location,
   ) {
     super(location.uri);
-  }
-
-  // @ts-expect-error
-  get description() {
-    return `${this.location.range.start.line + 1}:${this.location.range.start.character + 1}`;
-  }
-
-  // @ts-expect-error
-  get command(): Command {
-    return {
+    const { range, uri } = location;
+    this.description = `${range.start.line + 1}:${range.start.character + 1}`;
+    this.command = {
       title: "",
       command: "vscode.open",
-      arguments: [
-        this.location.uri,
-        {
-          selection: this.location.range,
-        },
-      ],
+      arguments: [uri, { selection: range }],
     };
   }
 }

@@ -10,34 +10,18 @@ import { LocaleTreeItem } from "./localeTreeItem";
 
 export class CurrentFileInUseItem extends BaseTreeItem {
   constructor(readonly provider: CurrentFileLocalesTreeProvider) {
-    super(provider.ctx);
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("checkmark");
-  }
-
-  getLabel() {
-    return i18n.t("view.current_file_keys_in_use");
-  }
-
-  // @ts-expect-error
-  get description() {
-    return this.getKeys().length.toString();
+    super(provider.ctx, i18n.t("view.current_file_keys_in_use"));
+    const { length } = this.getKeys();
+    this.iconPath = this.getIcon("checkmark");
+    this.description = length.toString();
+    this.collapsibleState = length
+      ? TreeItemCollapsibleState.Expanded
+      : TreeItemCollapsibleState.None;
   }
 
   getKeys() {
     return this.provider.pathsInUse;
   }
-
-  // @ts-expect-error
-  get collapsibleState() {
-    if (this.getKeys().length) return TreeItemCollapsibleState.Expanded;
-    else return TreeItemCollapsibleState.None;
-  }
-
-  set collapsibleState(_) {}
 
   async getChildren() {
     return this.getKeys()

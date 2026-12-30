@@ -11,36 +11,21 @@ import type { ProgressRootItem } from "./progressRootItem";
 
 export abstract class ProgressSubmenuItem extends ProgressBaseItem {
   constructor(
-    protected root: ProgressRootItem,
-    public readonly labelKey: string,
-    public readonly icon?: string,
+    root: ProgressRootItem,
+    labelKey: string,
+    icon: string,
+    private readonly keys: string[],
   ) {
-    super(root.ctx, root.node);
+    super(root.ctx, root.node, `${i18n.t(labelKey)} (${keys.length})`);
     this.id = `progress-${this.node.locale}-${labelKey}`;
+    this.iconPath = this.getIcon(icon);
+    if (!keys.length) this.collapsibleState = TreeItemCollapsibleState.None;
   }
 
-  // @ts-expect-error
-  get iconPath() {
-    if (this.icon) return this.getIcon(this.icon);
+  getKeys() {
+    return this.keys;
   }
 
-  getLabel() {
-    return i18n.t(this.labelKey) + this.getSuffix();
-  }
-
-  getSuffix() {
-    return ` (${this.getKeys().length})`;
-  }
-
-  abstract getKeys(): string[];
-
-  // @ts-expect-error
-  get collapsibleState() {
-    if (this.getKeys().length) return TreeItemCollapsibleState.Collapsed;
-    else return TreeItemCollapsibleState.None;
-  }
-
-  set collapsibleState(_) {}
   async getChildren() {
     const locales = Array.from(
       new Set([this.node.locale, Config.sourceLanguage]),

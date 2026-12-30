@@ -8,35 +8,22 @@ import { BaseTreeItem } from "./base";
 import { LocaleTreeItem } from "./localeTreeItem";
 
 export class CurrentFileNotFoundItem extends BaseTreeItem {
-  constructor(public provider: CurrentFileLocalesTreeProvider) {
-    super(provider.ctx);
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("warning");
-  }
-
-  // @ts-expect-error
-  get description() {
-    return this.getKeys().length.toString();
-  }
-
-  getLabel() {
-    return i18n.t("view.current_file_keys_not_found", this.getKeys().length);
+  constructor(readonly provider: CurrentFileLocalesTreeProvider) {
+    super(
+      provider.ctx,
+      i18n.t("view.current_file_keys_not_found", provider.pathsNotFound.length),
+    );
+    const { length } = this.getKeys();
+    this.iconPath = this.getIcon("warning");
+    this.description = length.toString();
+    this.collapsibleState = length
+      ? TreeItemCollapsibleState.Collapsed
+      : TreeItemCollapsibleState.None;
   }
 
   getKeys() {
     return this.provider.pathsNotFound;
   }
-
-  // @ts-expect-error
-  get collapsibleState() {
-    if (this.getKeys().length) return TreeItemCollapsibleState.Collapsed;
-    else return TreeItemCollapsibleState.None;
-  }
-
-  set collapsibleState(_) {}
 
   async getChildren() {
     return this.getKeys()

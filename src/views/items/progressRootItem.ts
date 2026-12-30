@@ -1,5 +1,8 @@
+import type { ExtensionContext } from "vscode";
+
 import { Config } from "@/core/config";
 import { Global } from "@/core/global";
+import type { Coverage } from "@/core/types";
 import { unicodeDecorate } from "@/utils/unicodeDecorator";
 import { unicodeProgressBar } from "@/utils/unicodeProgressBar";
 
@@ -14,8 +17,16 @@ import { ReviewTranslationCandidates } from "./reviewTranslationCandidates";
 import { Separator } from "./separator";
 
 export class ProgressRootItem extends ProgressBaseItem {
-  // @ts-expect-error
-  get description(): string {
+  constructor(ctx: ExtensionContext, node: Coverage) {
+    super(ctx, node);
+    this.description = this.getDescription();
+    this.iconPath = this.visible
+      ? this.getFlagIcon(this.locale)
+      : this.getIcon("hidden", false);
+    this.contextValue = this.getContext();
+  }
+
+  private getDescription() {
     const { translated, total } = this.node;
     const rate = total ? translated / total : 0;
     const percent = +(rate * 100).toFixed(1);
@@ -47,14 +58,7 @@ export class ProgressRootItem extends ProgressBaseItem {
     return this.locale === Config.displayLanguage;
   }
 
-  // @ts-expect-error
-  get iconPath() {
-    if (!this.visible) return this.getIcon("hidden", false);
-    return this.getFlagIcon(this.locale);
-  }
-
-  // @ts-expect-error
-  get contextValue() {
+  private getContext() {
     const context = ["progress"];
     if (!this.isSource) context.push("notsource");
     if (!this.isDisplay) context.push("notdisply");

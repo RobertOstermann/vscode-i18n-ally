@@ -1,4 +1,4 @@
-import type { Command, ExtensionContext } from "vscode";
+import type { ExtensionContext } from "vscode";
 import { TreeItemCollapsibleState } from "vscode";
 
 import { Commands } from "@/commands/commands";
@@ -15,73 +15,59 @@ import { EditorPanel } from "@/webview/panel";
 
 import { BaseTreeItem } from "./base";
 
+const getLabel = (node: Node, flatten: boolean) => {
+  if (node.type === "record") return decorateLocale(node.locale);
+  if (flatten) return resolveFlattenRootKeypath(node.keypath);
+  return node.keyname === ROOT_KEY ? "<root>" : node.keyname;
+};
+
 export class LocaleTreeItem extends BaseTreeItem {
   public readonly node: Node;
+
   constructor(
     ctx: ExtensionContext,
     node: Node,
-    public flatten = false,
+    public readonly flatten = false,
     public readonly displayLocale?: string,
     public readonly listedLocales?: string[],
   ) {
-    super(ctx);
+    node = node.type === "record" ? node : resolveFlattenRoot(node);
+    super(ctx, getLabel(node, flatten));
 
-    if (node.type !== "record") this.node = resolveFlattenRoot(node);
-    else this.node = node;
+    this.node = node;
+    this.tooltip = resolveFlattenRootKeypath(node.keypath);
+    this.description = this.getDescription();
+    this.iconPath = this.getNodeIcon();
+    this.contextValue = this.getContext();
+
+    if (this.editorMode)
+      this.command = {
+        command: Commands.open_in_editor,
+        title: i18n.t("command.open_in_editor"),
+        arguments: [this],
+      };
+    else if (node.type !== "record")
+      this.collapsibleState = TreeItemCollapsibleState.Collapsed;
   }
 
-  // @ts-expect-error
-  get tooltip(): string {
-    return resolveFlattenRootKeypath(this.node.keypath);
-  }
-
-  getLabel(): string {
-    if (this.node.type === "record") {
-      return decorateLocale(this.node.locale);
-    } else {
-      return this.flatten
-        ? resolveFlattenRootKeypath(this.node.keypath)
-        : this.node.keyname === ROOT_KEY
-          ? "<root>"
-          : this.node.keyname;
-    }
-  }
-
-  // @ts-expect-error
-  get collapsibleState() {
-    if (this.node.type === "record" || this.editorMode)
-      return TreeItemCollapsibleState.None;
-    else return TreeItemCollapsibleState.Collapsed;
-  }
-
-  set collapsibleState(_) {}
-
-  // @ts-expect-error
-  get description(): string {
+  private getDescription() {
     if (this.node.type === "node")
       return this.node.getValue(this.displayLocale, true) ?? "";
     if (this.node.type === "record") return this.node.value;
     return "";
   }
 
-  // @ts-expect-error
-  get iconPath() {
-    if (Translator.isTranslating(this.node)) return this.getIcon("loading");
-    if (this.node.type === "record") {
-      return this.getFlagIcon(this.node.locale);
-    } else if (this.node.shadow) {
-      return this.getIcon("icon-unknown");
-    } else if (this.node.type === "tree") {
-      if (this.node.isCollection) return this.getIcon("collection");
-      else return this.getIcon("namespace");
-    } else if (this.node.type === "node") {
-      if (this.description) return this.getIcon("string");
-      else return this.getIcon("string-missing");
-    }
+  private getNodeIcon() {
+    const { node } = this;
+    if (Translator.isTranslating(node)) return this.getIcon("loading");
+    if (node.type === "record") return this.getFlagIcon(node.locale);
+    if (node.shadow) return this.getIcon("icon-unknown");
+    if (node.type === "tree")
+      return this.getIcon(node.isCollection ? "collection" : "namespace");
+    return this.getIcon(this.description ? "string" : "string-missing");
   }
 
-  // @ts-expect-error
-  get contextValue() {
+  private getContext() {
     const values: string[] = [this.node.type];
 
     if (this.node.readonly) values.push("readonly");
@@ -117,17 +103,5 @@ export class LocaleTreeItem extends BaseTreeItem {
       .filter(filter)
       .map((node) => new LocaleTreeItem(this.ctx, node, false));
     return items;
-  }
-
-  // @ts-expect-error
-  get command(): Command | undefined {
-    if (this.editorMode) {
-      return {
-        command: Commands.open_in_editor,
-        title: i18n.t("command.open_in_editor"),
-        arguments: [this],
-      };
-    }
-    return undefined;
   }
 }

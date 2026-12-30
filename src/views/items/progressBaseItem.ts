@@ -8,15 +8,11 @@ import { BaseTreeItem } from "./base";
 
 export abstract class ProgressBaseItem extends BaseTreeItem {
   constructor(
-    public readonly ctx: ExtensionContext,
+    ctx: ExtensionContext,
     public readonly node: Coverage,
+    label = decorateLocale(node.locale),
   ) {
-    super(ctx);
+    super(ctx, label);
+    this.collapsibleState = TreeItemCollapsibleState.Collapsed;
   }
-
-  getLabel() {
-    return decorateLocale(this.node.locale);
-  }
-
-  collapsibleState = TreeItemCollapsibleState.Collapsed;
 }

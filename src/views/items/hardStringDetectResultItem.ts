@@ -1,5 +1,5 @@
 import type { ExtensionContext, TextDocument } from "vscode";
-import { Range, TreeItemCollapsibleState } from "vscode";
+import { Range } from "vscode";
 
 import { Commands } from "@/commands/commands";
 import type { ExtractTextOptions } from "@/commands/extractString";
@@ -12,7 +12,6 @@ export class HardStringDetectResultItem
   extends BaseTreeItem
   implements ExtractTextOptions
 {
-  collapsibleState = TreeItemCollapsibleState.None;
   text = "";
   isDynamic?: boolean;
   range: Range;
@@ -25,7 +24,7 @@ export class HardStringDetectResultItem
     readonly ctx: ExtensionContext,
     public readonly detection: DetectionResult,
   ) {
-    super(ctx);
+    super(ctx, detection.text.trim());
 
     const document = this.detection.document!;
 
@@ -35,7 +34,6 @@ export class HardStringDetectResultItem
     this.isDynamic = detection.isDynamic;
 
     this.contextValue = "i18n-ally-hard-string-item";
-    this.label = this.detection.text.trim();
 
     this.range = new Range(
       document.positionAt(this.detection.start),

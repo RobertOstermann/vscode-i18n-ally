@@ -11,26 +11,14 @@ export class ReviewTranslationCandidatesItem extends BaseTreeItem {
     ctx: ExtensionContext,
     public readonly candidate: TranslationCandidateWithMeta,
   ) {
-    super(ctx);
+    super(ctx, candidate.keypath);
     this.id = `translation-candidate-${candidate.locale}-${candidate.keypath}`;
     this.command = {
       title: i18n.t("review.apply_translation_candidate"),
       command: Commands.review_apply_translation,
-      arguments: [this.candidate],
+      arguments: [candidate],
     };
-  }
-
-  // @ts-expect-error
-  get description(): string {
-    return this.candidate.text;
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("translate");
-  }
-
-  getLabel() {
-    return this.candidate.keypath;
+    this.description = candidate.text;
+    this.iconPath = this.getIcon("translate");
   }
 }

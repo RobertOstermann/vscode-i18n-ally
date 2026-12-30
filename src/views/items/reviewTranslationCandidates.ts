@@ -13,19 +13,14 @@ export class ReviewTranslationCandidates extends BaseTreeItem {
     locale: string,
     public readonly candidates: TranslationCandidateWithMeta[],
   ) {
-    super(ctx);
+    super(
+      ctx,
+      `${i18n.t("review.translation_candidates")} (${candidates.length})`,
+    );
     this.id = `review-translation-candidates-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
     this.contextValue = "translation-candidate";
-  }
-
-  // @ts-expect-error
-  get iconPath() {
-    return this.getIcon("translate-colored", false);
-  }
-
-  getLabel() {
-    return `${i18n.t("review.translation_candidates")} (${this.candidates.length})`;
+    this.iconPath = this.getIcon("translate-colored", false);
   }
 
   async getChildren() {

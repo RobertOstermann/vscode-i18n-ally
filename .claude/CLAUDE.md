@@ -37,7 +37,7 @@ A public VS Code extension (`i18n-ally-ostermann`, publisher `RobertOstermann`),
 - Use npm only (`save-exact` is on, so versions are pinned). Node is pinned in `.nvmrc`.
 - Imports use the `@/` alias. Same-folder relative imports are allowed. No default exports (except config files). File names are camelCase, and PascalCase for files with JSX.
 - `Config`, `Global` and `CurrentFile` import each other. Never read them at the top level of a module, only in functions: the module may not be loaded yet.
-- `useDefineForClassFields` must stay `false`: the tree items override fields of a base class with accessors.
+- Tree items (`src/views/items/`) set their fields in the constructor. Do not override a field of a base class with an accessor. A change shows after a refresh, which creates new items.
 - Users' settings and files depend on the exact behavior. Setting names (`i18n-ally.*`), command ids and the format of written files must not change without a reason.
 - Text for users goes through `i18n.t("key", ...args)` with the message in `locales/en.json`, and `%key%` in `package.json`.
 - The colors of the editor come from the VS Code theme (`webview/styles.css`). Its page allows no inline styles or scripts.
