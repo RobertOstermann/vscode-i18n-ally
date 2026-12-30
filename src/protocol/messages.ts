@@ -68,6 +68,8 @@ export interface OpenKeyData {
   reviews: Partial<ReviewData["reviews"][string]>;
   /** Which of the keys in the context it is, when it was opened from there */
   keyIndex?: number;
+  /** Puts the cursor in the message of `locale` */
+  isEditing?: boolean;
 }
 
 export interface RecordTarget {

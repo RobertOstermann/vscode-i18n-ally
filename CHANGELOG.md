@@ -12,6 +12,8 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 - The help and feedback links open this repository instead of the one of the original extension.
 - The editor has a new look that follows the theme of VS Code, including high contrast themes:
   - A list of the keys in the open file or in the whole project, with a search and a filter for missing messages.
+  - A button in the title of the **Tree** and **Current file** views opens it. **Open Editor** no longer asks for a key first, pick one from the list.
+  - **Edit translation** and **Create a new key** open it with the cursor in the message, instead of an input box. A key that already exists opens too, and is no longer replaced.
   - The progress of a key, and the languages by name, with badges for the source, the display language and missing messages.
   - Buttons to translate, to review and to open the locale file for every language, not only for the active one.
   - Shortcuts to save and go to the next language, to discard a change, and to go through the keys.

@@ -185,12 +185,13 @@
         "command": "i18n-ally.open-in-editor",
         "category": "%extname%",
         "title": "%command.open_in_editor%",
-        "icon": "$(file-symlink-file)"
+        "icon": "$(window)"
       },
       {
         "command": "i18n-ally.open-editor",
         "category": "%extname%",
-        "title": "%command.open_editor%"
+        "title": "%command.open_editor%",
+        "icon": "$(window)"
       },
       {
         "command": "i18n-ally.review.comment",
@@ -1149,13 +1150,18 @@
       ],
       "view/title": [
         {
+          "command": "i18n-ally.open-editor",
+          "group": "navigation@1",
+          "when": "view == i18n-ally-locales-tree || view == i18n-ally-locales-sidebar-file"
+        },
+        {
           "command": "i18n-ally.refresh-usage",
           "group": "navigation",
           "when": "view =~ /i18n-ally-locales-usage/"
         },
         {
           "command": "i18n-ally.new-key",
-          "group": "navigation",
+          "group": "navigation@2",
           "when": "view =~ /i18n-ally-locales-tree/"
         }
       ],

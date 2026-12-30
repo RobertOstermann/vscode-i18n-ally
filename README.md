@@ -54,13 +54,13 @@ Locale files show the message of the source language next to each translation:
 
 ### Hover
 
-Hover over a key to see the message in every language, with buttons to translate it, edit it, or open it in the locale file.
+Hover over a key to see the message in every language, with buttons to translate it, edit it in the [editor](#editor-and-reviews), or open it in the locale file.
 
 ![Hover with the message in five languages](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/hover.png?raw=true)
 
 ### Editor and reviews
 
-Run **i18n Ally: Open Editor** to edit a message in all languages side by side.
+Run **i18n Ally: Open Editor**, or use its button in the title of the **Tree** and **Current file** views, to edit a message in all languages side by side.
 
 - The list shows the keys of the open file or of the whole project. Search by key or text, or show only the keys with missing messages.
 - A message is saved when you leave its field. `Ctrl+Enter` (`⌘Enter` on macOS) saves and goes to the next language, `Esc` discards the change.
@@ -276,7 +276,7 @@ Open the Command Palette (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and
 | Command                                                           | What it does                                            |
 | ----------------------------------------------------------------- | ------------------------------------------------------- |
 | **Open Editor**                                                   | Edit and review messages in all languages               |
-| **Create a new key**                                              | Add a message                                           |
+| **Create a new key**                                              | Enter a key, and write its message in the editor        |
 | **Insert key**                                                    | Pick a key and insert it at the cursor                  |
 | **Go to next usage**, **Go to previous usage**                    | Jump between the keys of the open file                  |
 | **Change display language**, **Change source language**           | Pick the languages                                      |
@@ -305,7 +305,7 @@ The most useful settings. The settings of each feature are described with it abo
 | `annotations`           | `true`           | Show messages in the code                                                   |
 | `annotationMaxLength`   | 40               | Cut longer messages                                                         |
 | `showFlags`             | `true`           | Show flags next to languages. `localeCountryMap` changes which flag is used |
-| `editor.preferEditor`   | `false`          | Edit messages in the editor instead of an input box                         |
+| `editor.preferEditor`   | `false`          | Open the editor for a key that you select in the views                      |
 | `review.enabled`        | `true`           | Comments and reviews                                                        |
 | `contextMenu.disabled`  | `false`          | Add nothing to the context menu of the editor                               |
 | `disabled`              | `false`          | Turn the extension off for the project                                      |

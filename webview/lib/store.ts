@@ -15,7 +15,6 @@ const isNarrow = () => window.innerWidth < NARROW_WIDTH;
 
 let state: EditorState = {
   ...initialState,
-  isSidebarOpen: !isNarrow(),
   ...(vscode.getState() as Partial<EditorState> | undefined),
   ready: false,
 };
@@ -45,7 +44,12 @@ export const updateState = (
   changes: Partial<
     Pick<
       EditorState,
-      "activeLocale" | "isMissingOnly" | "isSidebarOpen" | "query" | "view"
+      | "activeLocale"
+      | "isFocusRequested"
+      | "isMissingOnly"
+      | "isSidebarOpen"
+      | "query"
+      | "view"
     >
   >,
 ) => {
@@ -84,6 +88,14 @@ export const connect = () => {
   window.addEventListener("message", (event: MessageEvent<HostMessage>) => {
     const previous = state;
     setState(reduceMessage(state, event.data));
+
+    // the list takes all the room, which the first key and an edit need
+    if (
+      isNarrow() &&
+      state.openKey &&
+      (!previous.openKey || state.isFocusRequested)
+    )
+      updateState({ isSidebarOpen: false });
 
     // The extension opened another key of the file: select it there as well
     const isRequested =

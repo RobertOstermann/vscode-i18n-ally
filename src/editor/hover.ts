@@ -53,13 +53,7 @@ function getAvailableCommands(record: LocaleRecord, keyIndex?: number) {
     commands.push({
       text: i18n.t("command.edit_key"),
       icon: "✏️", // '$(edit)' // AWAIT_VSCODE_FIX
-      command: Config.preferEditor
-        ? makeMarkdownCommand(Commands.open_in_editor, {
-            keypath,
-            locale,
-            keyIndex,
-          })
-        : makeMarkdownCommand(Commands.edit_key, { keypath, locale }),
+      command: makeMarkdownCommand(Commands.edit_key, { keypath, locale }),
     });
   } else {
     commands.push(emptyButton);

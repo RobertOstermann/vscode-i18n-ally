@@ -216,7 +216,7 @@ export class EditorPanel {
     });
   }
 
-  openKey(keypath: string, locale?: string, index?: number) {
+  openKey(keypath: string, locale?: string, index?: number, isEditing = false) {
     const node = CurrentFile.loader.getNodeByKey(keypath, true);
     if (!node) {
       if (this._editingKey !== keypath)
@@ -234,6 +234,7 @@ export class EditorPanel {
         records: CurrentFile.loader.getShadowLocales(node),
         reviews: Global.reviews.getReviews(keypath),
         keyIndex: index,
+        isEditing,
       },
     });
   }

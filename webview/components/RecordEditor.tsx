@@ -55,7 +55,7 @@ export const RecordEditor = ({
   review?: LocaleReview;
 }) => {
   const t = useTranslate();
-  const { config } = useEditorState();
+  const { config, isFocusRequested } = useEditorState();
   const [isReviewing, setIsReviewing] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -68,6 +68,17 @@ export const RecordEditor = ({
   useEffect(() => {
     if (isActive) cardRef.current?.scrollIntoView({ block: "nearest" });
   }, [isActive]);
+
+  // and ask to edit the message there
+  useEffect(() => {
+    if (!isActive || !isFocusRequested) return;
+    const textarea = cardRef.current?.querySelector<HTMLTextAreaElement>(
+      "textarea[data-message]",
+    );
+    textarea?.focus();
+    textarea?.setSelectionRange(textarea.value.length, textarea.value.length);
+    updateState({ isFocusRequested: false });
+  }, [isActive, isFocusRequested]);
 
   const isSource = locale === config.sourceLanguage;
   const isDisplay = locale === config.displayLanguage && !isSource;

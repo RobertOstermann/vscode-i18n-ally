@@ -13,6 +13,8 @@ export interface CommandOptions {
   from?: string;
   locales?: string[];
   keyIndex?: number;
+  /** Puts the cursor in the message when the editor opens */
+  isEditing?: boolean;
 }
 
 export function getNodeOrRecord(

@@ -4,10 +4,8 @@ import { commands, ViewColumn, window, workspace } from "vscode";
 
 import type { CommandOptions } from "@/commands/manipulations/common";
 import { Global } from "@/core/global";
-import { i18n } from "@/i18n";
 import { EXT_EDITOR_ID } from "@/meta";
 import type { ExtensionModule } from "@/modules";
-import { promptKeys } from "@/utils/prompts";
 import { LocaleTreeItem } from "@/views/items/localeTreeItem";
 import { EditorPanel } from "@/webview/panel";
 
@@ -23,19 +21,25 @@ const isSupported = (document?: TextDocument) =>
   !!document && Global.isLanguageIdSupported(document.languageId);
 
 export const openEditorModule: ExtensionModule = (ctx) => {
-  const openEditor = async (
-    item?: string | LocaleTreeItem | CommandOptions,
-  ) => {
+  const openEditor = (item?: string | LocaleTreeItem | CommandOptions) => {
     let key: string | undefined;
     let locale: string | undefined;
     let index: number | undefined;
     let isBeside = false;
+    let isEditing = false;
+    const isNextToCode =
+      !EditorPanel.currentPanel &&
+      isSupported(window.activeTextEditor?.document);
 
-    // from command palette
+    // from the command palette or the title of a view: with the list of keys
     if (!item) {
-      isBeside = isSupported(window.activeTextEditor?.document);
-      key = await promptKeys(i18n.t("prompt.choice_key_to_open"));
+      EditorPanel.createOrShow(
+        ctx,
+        isNextToCode ? ViewColumn.Two : undefined,
+      ).sendCurrentFileContext();
+      return;
     }
+
     // from tree view
     else if (item instanceof LocaleTreeItem) {
       key = item.node.keypath;
@@ -45,12 +49,13 @@ export const openEditorModule: ExtensionModule = (ctx) => {
     else if (typeof item === "string") {
       key = item;
     }
-    // from hover
+    // from hover, or to edit a message
     else {
       key = item.keypath;
       locale = item.locale;
       index = item.keyIndex;
-      isBeside = !isNil(index);
+      isEditing = !!item.isEditing;
+      isBeside = !isNil(index) || (isEditing && isNextToCode);
     }
 
     if (!key) return;
@@ -60,7 +65,7 @@ export const openEditorModule: ExtensionModule = (ctx) => {
       isBeside ? ViewColumn.Two : undefined,
     );
     panel.sendCurrentFileContext();
-    panel.openKey(key, locale, index);
+    panel.openKey(key, locale, index, isEditing);
   };
 
   const updateContext = (document?: TextDocument) => {
@@ -75,7 +80,10 @@ export const openEditorModule: ExtensionModule = (ctx) => {
 
   return [
     commands.registerCommand(Commands.open_in_editor, openEditor),
-    commands.registerCommand(Commands.open_editor, openEditor),
+    // the button in the title of a view also gets the selected item, ignore it
+    commands.registerCommand(Commands.open_editor, (key?: unknown) =>
+      openEditor(typeof key === "string" ? key : undefined),
+    ),
     workspace.onDidSaveTextDocument(updateContext),
     window.onDidChangeActiveTextEditor((e) => updateContext(e?.document)),
     window.registerWebviewPanelSerializer(EXT_EDITOR_ID, {

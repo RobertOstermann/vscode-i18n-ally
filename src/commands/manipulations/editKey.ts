@@ -1,45 +1,26 @@
+import { commands } from "vscode";
+
+import { Commands } from "@/commands/commands";
 import { Config } from "@/core/config";
-import { CurrentFile } from "@/core/currentFile";
-import { Log } from "@/utils/log";
-import { promptEdit } from "@/utils/prompts";
 import { LocaleTreeItem } from "@/views/items/localeTreeItem";
 
 import type { CommandOptions } from "./common";
-import { getNodeOrRecord, getRecordFromNode } from "./common";
+import { getNodeOrRecord } from "./common";
 
+/** Opens the editor with the cursor in the message. */
 export async function editKey(item?: LocaleTreeItem | CommandOptions) {
-  let node = getNodeOrRecord(item);
-
+  const node = getNodeOrRecord(item);
   if (!node) return;
 
-  if (node.type === "node") {
-    let locale = Config.displayLanguage;
-    if (item instanceof LocaleTreeItem && item.displayLocale)
-      locale = item.displayLocale;
-
-    const record = await getRecordFromNode(node, locale);
-    if (!record) return;
-    node = record;
-  }
-
-  let value = node.value;
-
-  if (Config.disablePathParsing && node.shadow && !node.value)
-    value = node.keypath;
-
-  try {
-    const newvalue = await promptEdit(node.keypath, node.locale, value);
-
-    if (newvalue !== undefined && newvalue !== node.value) {
-      await CurrentFile.loader.write({
-        value: newvalue,
-        keypath: node.keypath,
-        filepath: node.filepath,
-        locale: node.locale,
-        features: node.features,
-      });
-    }
-  } catch (err) {
-    Log.error(String(err));
-  }
+  const displayLocale =
+    item instanceof LocaleTreeItem ? item.displayLocale : undefined;
+  const options: CommandOptions = {
+    keypath: node.keypath,
+    locale:
+      node.type === "record"
+        ? node.locale
+        : displayLocale || Config.displayLanguage,
+    isEditing: true,
+  };
+  await commands.executeCommand(Commands.open_in_editor, options);
 }

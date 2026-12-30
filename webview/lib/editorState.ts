@@ -18,6 +18,8 @@ export interface EditorState {
   messages: Record<string, string>;
   /** The keys of the file that is open next to the editor */
   context: EditorContext;
+  /** Whether the message of `activeLocale` gets the cursor when it shows */
+  isFocusRequested: boolean;
   /** The key that is open */
   openKey?: OpenKeyData;
   /** The locale that has the focus */
@@ -56,6 +58,7 @@ export const initialState: EditorState = {
   messages: {},
   context: {},
   activeLocale: "",
+  isFocusRequested: false,
   keyIndex: -1,
   allKeys: [],
   translating: [],
@@ -113,6 +116,11 @@ export const reduceMessage = (
         openKey: message.data,
         activeLocale: message.data.locale || state.activeLocale,
         requestedKeyIndex: message.data.keyIndex,
+        // the same key is sent again when something about it changes
+        isFocusRequested:
+          !!message.data.isEditing ||
+          (state.isFocusRequested &&
+            state.openKey?.keypath === message.data.keypath),
       });
     default:
       return state;

@@ -12,6 +12,30 @@ import {
 } from "~/e2e/shared";
 
 describe("Editor", () => {
+  it("opens without a key", async () => {
+    await openFile("App.vue");
+    await waitFor(() => getExtension().isActive, "the extension is active");
+    const { Commands, EditorPanel, Global } = getInternals();
+    await waitFor(() => Global.loader?.locales.length, "locales are loaded");
+
+    // VS Code sends the selected item of the view
+    await commands.executeCommand(Commands.open_editor, { label: "selected" });
+    await waitFor(
+      () => EditorPanel.currentPanel?.isReady,
+      "the page of the editor is ready",
+    );
+    EditorPanel.currentPanel?.dispose();
+  });
+
+  it("edits a key in the editor", async () => {
+    const { Commands, CurrentFile, EditorPanel } = getInternals();
+    const [keypath] = CurrentFile.loader.keys;
+    // it waited for an input box before
+    await commands.executeCommand(Commands.edit_key, { keypath, locale: "en" });
+    assert(EditorPanel.currentPanel);
+    EditorPanel.currentPanel.dispose();
+  });
+
   it("opens a key", async () => {
     await openFile("App.vue");
     await waitFor(() => getExtension().isActive, "the extension is active");
