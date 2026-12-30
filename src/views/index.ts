@@ -1,48 +1,46 @@
-import { window } from 'vscode'
-import { ViewIds } from './ViewIds'
-import { CurrentFileLocalesTreeProvider, HelpFeedbackProvider, ProgressProvider, LocalesTreeProvider } from './providers'
-import { UsageReportProvider } from './providers/UsageReportProvider'
-import { ExtensionModule } from '~/modules'
+import { window } from "vscode";
 
-export * from './items'
-export * from './providers'
+import type { ExtensionModule } from "@/modules";
+import { CurrentFileLocalesTreeProvider } from "@/views/providers/currentFileLocalesTreeProvider";
+import { HelpFeedbackProvider } from "@/views/providers/helpFeedbackProvider";
+import { LocalesTreeProvider } from "@/views/providers/localesTreeProvider";
+import { ProgressProvider } from "@/views/providers/progressProvider";
+import { UsageReportProvider } from "@/views/providers/usageReportProvider";
 
-const m: ExtensionModule = (ctx) => {
-  const currentFileTreeProvider = new CurrentFileLocalesTreeProvider(ctx)
+import { ViewIds } from "./viewIds";
 
-  // Explorer tab
-  window.createTreeView(ViewIds.file_in_explorer, {
-    treeDataProvider: currentFileTreeProvider,
-    showCollapseAll: true,
-  })
+export const viewsModule: ExtensionModule = (ctx) => {
+  const currentFileTreeProvider = new CurrentFileLocalesTreeProvider(ctx);
 
-  // Extension tab
-  window.createTreeView(ViewIds.file, {
-    treeDataProvider: currentFileTreeProvider,
-    showCollapseAll: true,
-  })
-
-  window.createTreeView(ViewIds.progress, {
-    treeDataProvider: new ProgressProvider(ctx),
-    showCollapseAll: true,
-  })
-
-  window.createTreeView(ViewIds.tree, {
-    treeDataProvider: new LocalesTreeProvider(ctx),
-    showCollapseAll: true,
-  })
-
-  const usageReportProvider = new UsageReportProvider(ctx)
+  const usageReportProvider = new UsageReportProvider(ctx);
   usageReportProvider.view = window.createTreeView(ViewIds.usage, {
     treeDataProvider: usageReportProvider,
     showCollapseAll: true,
-  })
+  });
 
-  window.createTreeView(ViewIds.feedback, {
-    treeDataProvider: new HelpFeedbackProvider(ctx),
-  })
+  return [
+    // Explorer tab
+    window.createTreeView(ViewIds.file_in_explorer, {
+      treeDataProvider: currentFileTreeProvider,
+      showCollapseAll: true,
+    }),
 
-  return []
-}
-
-export default m
+    // Extension tab
+    window.createTreeView(ViewIds.file, {
+      treeDataProvider: currentFileTreeProvider,
+      showCollapseAll: true,
+    }),
+    window.createTreeView(ViewIds.progress, {
+      treeDataProvider: new ProgressProvider(ctx),
+      showCollapseAll: true,
+    }),
+    window.createTreeView(ViewIds.tree, {
+      treeDataProvider: new LocalesTreeProvider(ctx),
+      showCollapseAll: true,
+    }),
+    usageReportProvider.view,
+    window.createTreeView(ViewIds.feedback, {
+      treeDataProvider: new HelpFeedbackProvider(ctx),
+    }),
+  ];
+};

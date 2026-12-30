@@ -1,0 +1,106 @@
+{
+  "get correct coverage report": {
+    "allKeys": [
+      "pages.home.title",
+      "translation.description.part1",
+      "translation.description.part2",
+      "translation.foo.bar",
+      "translation.title",
+      "translation.titlew"
+    ],
+    "emptyKeys": [],
+    "locale": "en",
+    "missing": 0,
+    "missingKeys": [],
+    "total": 6,
+    "translated": 6,
+    "translatedKeys": [
+      "pages.home.title",
+      "translation.description.part1",
+      "translation.description.part2",
+      "translation.foo.bar",
+      "translation.title",
+      "translation.titlew"
+    ]
+  },
+  "get keys": [
+    {
+      "end": 526,
+      "key": "translation.title",
+      "quoted": true,
+      "start": 509
+    },
+    {
+      "end": 739,
+      "key": "translation.description.part1",
+      "quoted": true,
+      "start": 710
+    },
+    {
+      "end": 1333,
+      "key": "translation.description.part2",
+      "quoted": true,
+      "start": 1304
+    },
+    {
+      "end": 1428,
+      "key": "translation.description.part2",
+      "quoted": true,
+      "start": 1399
+    },
+    {
+      "end": 1611,
+      "key": "translation.foo.bar",
+      "quoted": true,
+      "start": 1608
+    },
+    {
+      "end": 1660,
+      "key": "pages.home.title",
+      "quoted": true,
+      "start": 1644
+    },
+    {
+      "end": 1684,
+      "key": "pages.home.title",
+      "quoted": true,
+      "start": 1668
+    },
+    {
+      "end": 1792,
+      "key": "pages.home.title",
+      "quoted": true,
+      "start": 1787
+    },
+    {
+      "end": 1842,
+      "key": "translation.title",
+      "quoted": true,
+      "start": 1825
+    },
+    {
+      "end": 1953,
+      "key": "pages.home.title",
+      "quoted": true,
+      "start": 1948
+    },
+    {
+      "end": 1991,
+      "key": "translation.title",
+      "quoted": true,
+      "start": 1986
+    },
+    {
+      "end": 2190,
+      "key": "pages.home.title",
+      "quoted": true,
+      "start": 2185
+    },
+    {
+      "end": 2267,
+      "key": "translation.title",
+      "quoted": true,
+      "start": 2262
+    }
+  ]
+}

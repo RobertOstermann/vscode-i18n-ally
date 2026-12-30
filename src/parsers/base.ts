@@ -1,67 +1,77 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { TextDocument } from 'vscode'
-import { KeyStyle, ParserOptions, KeyInDocument, Config } from '~/core'
-import { File } from '~/utils'
+import type { TextDocument } from "vscode";
+
+import { Config } from "@/core/config";
+import type { KeyInDocument, KeyStyle, ParserOptions } from "@/core/types";
+import { File } from "@/utils/file";
 
 export abstract class Parser {
-  abstract readonly id: string
+  abstract readonly id: string;
 
-  private supportedExtsRegex: RegExp
+  private supportedExtsRegex: RegExp;
 
-  readonly readonly: boolean = false
+  readonly readonly: boolean = false;
 
   /**
-   * Whether loading a file spawns a child process.
-   * Such files are loaded one at a time rather than in parallel.
+   * Whether loading a file spawns a child process. Such files are loaded one at
+   * a time rather than in parallel.
    */
-  readonly spawnsProcess: boolean = false
+  readonly spawnsProcess: boolean = false;
 
   constructor(
     public readonly languageIds: string[],
     public readonly supportedExts: string,
     public options: ParserOptions = {
       get indent() {
-        return Config.indent
+        return Config.indent;
       },
       get tab() {
-        return Config.tabStyle
+        return Config.tabStyle;
       },
     },
   ) {
-    this.supportedExtsRegex = new RegExp(`.?(${this.supportedExts})$`)
+    this.supportedExtsRegex = new RegExp(`.?(${this.supportedExts})$`);
   }
 
   supports(ext: string) {
-    return !!ext.toLowerCase().match(this.supportedExtsRegex)
+    return !!ext.toLowerCase().match(this.supportedExtsRegex);
   }
 
   async load(filepath: string): Promise<object> {
-    const raw = await File.read(filepath)
-    if (!raw)
-      return {}
-    return await this.parse(raw)
+    const raw = await File.read(filepath);
+    if (!raw) return {};
+    return await this.parse(raw);
   }
 
-  async save(filepath: string, object: object, sort: boolean, compare: ((x: string, y: string) => number) | undefined) {
-    const text = await this.dump(object, sort, compare)
-    await File.write(filepath, text)
+  async save(
+    filepath: string,
+    object: object,
+    sort: boolean,
+    compare: ((x: string, y: string) => number) | undefined,
+  ) {
+    const text = await this.dump(object, sort, compare);
+    await File.write(filepath, text);
   }
 
-  abstract parse(text: string): Promise<object>
+  abstract parse(text: string): Promise<object>;
 
-  abstract dump(object: object, sort: boolean, compare: ((x: string, y: string) => number) | undefined): Promise<string>
+  abstract dump(
+    object: object,
+    sort: boolean,
+    compare: ((x: string, y: string) => number) | undefined,
+  ): Promise<string>;
 
   parseAST(text: string): KeyInDocument[] {
-    return []
+    return [];
   }
 
   navigateToKey(text: string, keypath: string, keystyle: KeyStyle) {
-    return this.parseAST(text).find(k => k.key === keypath)
+    return this.parseAST(text).find((k) => k.key === keypath);
   }
 
-  annotationSupported = false
-  annotationLanguageIds: string[] = []
+  annotationSupported = false;
+  annotationLanguageIds: string[] = [];
   annotationGetKeys(document: TextDocument) {
-    return this.parseAST(document.getText())
+    return this.parseAST(document.getText());
   }
 }

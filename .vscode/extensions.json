@@ -1,9 +1,12 @@
 {
-  // See http://go.microsoft.com/fwlink/?LinkId=827846
-  // for the documentation about the extensions.json format
   "recommendations": [
+    // EditorConfig for VS Code
+    "editorconfig.editorconfig",
+    // ESLint
     "dbaeumer.vscode-eslint",
-    "lokalise.i18n-ally",
-    "amodio.tsl-problem-matcher",
+    // Prettier
+    "esbenp.prettier-vscode",
+    // i18n Ally
+    "RobertOstermann.i18n-ally-ostermann"
   ]
 }

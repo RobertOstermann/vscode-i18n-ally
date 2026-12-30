@@ -1,56 +1,48 @@
-import { window, workspace } from 'vscode'
-import { overrideConfirm } from '../overrideConfirm'
-import { LocaleTreeItem } from '~/views'
-import { Log, keypathValidate } from '~/utils'
-import i18n from '~/i18n'
-import { Node, CurrentFile, Global, Telemetry, TelemetryKey, ActionSource } from '~/core'
+import { window, workspace } from "vscode";
 
-export async function RenameKey(item?: LocaleTreeItem | string) {
-  if (!item)
-    return
+import { overrideConfirm } from "@/commands/overrideConfirm";
+import { CurrentFile } from "@/core/currentFile";
+import { Global } from "@/core/global";
+import type { Node } from "@/core/nodes";
+import { i18n } from "@/i18n";
+import { keypathValidate } from "@/utils/keypathValidate";
+import { Log } from "@/utils/log";
+import type { LocaleTreeItem } from "@/views/items/localeTreeItem";
 
-  Telemetry.track(TelemetryKey.RenameKey, {
-    source: item instanceof LocaleTreeItem
-      ? ActionSource.TreeView
-      : ActionSource.UiEditor,
-  })
+export async function renameKey(item?: LocaleTreeItem | string) {
+  if (!item) return;
 
-  let node: Node | undefined
+  let node: Node | undefined;
 
-  if (typeof item === 'string')
-    node = CurrentFile.loader.getTreeNodeByKey(item)
-  else
-    node = item.node
+  if (typeof item === "string")
+    node = CurrentFile.loader.getTreeNodeByKey(item);
+  else node = item.node;
 
-  if (!node)
-    return
+  if (!node) return;
 
   try {
-    const oldkeypath = node.keypath
+    const oldkeypath = node.keypath;
     const newkeypath = await window.showInputBox({
       value: oldkeypath,
-      prompt: i18n.t('prompt.enter_new_keypath'),
+      prompt: i18n.t("prompt.enter_new_keypath"),
       ignoreFocusOut: true,
-    })
+    });
 
-    if (!newkeypath)
-      return
+    if (!newkeypath) return;
 
     if (!keypathValidate(newkeypath)) {
-      window.showWarningMessage(i18n.t('prompt.invalid_keypath'))
-      await RenameKey(item)
-      return
+      window.showWarningMessage(i18n.t("prompt.invalid_keypath"));
+      await renameKey(item);
+      return;
     }
 
-    if (await overrideConfirm(newkeypath) !== 'override')
-      return
+    if ((await overrideConfirm(newkeypath)) !== "override") return;
 
-    const edit = await Global.loader.renameKey(oldkeypath, newkeypath) // TODO:sfc
-    await workspace.applyEdit(edit)
+    const edit = await Global.loader?.renameKey(oldkeypath, newkeypath); // TODO:sfc
+    if (edit) await workspace.applyEdit(edit);
 
-    return newkeypath
-  }
-  catch (err) {
-    Log.error(err)
+    return newkeypath;
+  } catch (err) {
+    Log.error(err);
   }
 }

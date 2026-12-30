@@ -1,25 +1,45 @@
-import { CodeAction, CodeActionContext, CodeActionKind, CodeActionProvider, Command, languages, Range, Selection, TextDocument } from 'vscode'
-import { DiagnosticWithDetection, PROBLEM_CODE_HARD_STRING } from './problems'
-import { ExtensionModule } from '~/modules'
-import { Config, CurrentFile, Global } from '~/core'
-import { Commands } from '~/commands'
-import i18n from '~/i18n'
-import { parseHardString } from '~/extraction/parseHardString'
-import { ExtractTextOptions } from '~/commands/extractString'
-import { DetectionResult } from '~/core/types'
+import type {
+  CodeActionContext,
+  CodeActionProvider,
+  Command,
+  TextDocument,
+} from "vscode";
+import {
+  CodeAction,
+  CodeActionKind,
+  languages,
+  Range,
+  Selection,
+} from "vscode";
 
-export function DetectionResultToExtraction(detection: DetectionResult, document: TextDocument): ExtractTextOptions {
+import { Commands } from "@/commands/commands";
+import type { ExtractTextOptions } from "@/commands/extractString";
+import { Config } from "@/core/config";
+import { CurrentFile } from "@/core/currentFile";
+import { Global } from "@/core/global";
+import type { DetectionResult } from "@/core/types";
+import { parseHardString } from "@/extraction/parseHardString";
+import { i18n } from "@/i18n";
+import type { ExtensionModule } from "@/modules";
+
+import type { DiagnosticWithDetection } from "./problems";
+import { PROBLEM_CODE_HARD_STRING } from "./problems";
+
+export function detectionResultToExtraction(
+  detection: DetectionResult,
+  document: TextDocument,
+): ExtractTextOptions {
   return {
     isDynamic: detection.isDynamic,
     document,
-    text: '',
+    text: "",
     rawText: detection.text.trim(),
     isInsert: false,
     range: new Range(
       document.positionAt(detection.start),
       document.positionAt(detection.end),
     ),
-  }
+  };
 }
 
 class ExtractProvider implements CodeActionProvider {
@@ -28,103 +48,116 @@ class ExtractProvider implements CodeActionProvider {
     selection: Range | Selection,
     context: CodeActionContext,
   ): Promise<(Command | CodeAction)[]> {
-    if (!Global.enabled)
-      return []
+    if (!Global.enabled) return [];
 
-    if (!Global.isLanguageIdSupported(document.languageId))
-      return []
+    if (!Global.isLanguageIdSupported(document.languageId)) return [];
 
-    const diagnostic = context.diagnostics.find(i => i.code === PROBLEM_CODE_HARD_STRING) as DiagnosticWithDetection | undefined
+    const diagnostic = context.diagnostics.find(
+      (i) => i.code === PROBLEM_CODE_HARD_STRING,
+    ) as DiagnosticWithDetection | undefined;
 
     // quick fix for hard string problems
     if (diagnostic?.detection) {
-      const extract = new CodeAction(i18n.t('refactor.extract_text'), CodeActionKind.QuickFix)
+      const extract = new CodeAction(
+        i18n.t("refactor.extract_text"),
+        CodeActionKind.QuickFix,
+      );
       extract.command = {
         command: Commands.extract_text,
-        title: i18n.t('refactor.extract_text'),
+        title: i18n.t("refactor.extract_text"),
         arguments: [
-          DetectionResultToExtraction(diagnostic.detection, document),
+          detectionResultToExtraction(diagnostic.detection, document),
           diagnostic.detection,
         ],
-      }
-      extract.diagnostics = [diagnostic]
-      extract.isPreferred = true
+      };
+      extract.diagnostics = [diagnostic];
+      extract.isPreferred = true;
 
-      const ignoreTitle = i18n.t('refactor.extract_ignore', diagnostic.detection.text)
-      const ignore = new CodeAction(ignoreTitle, CodeActionKind.QuickFix)
+      const ignoreTitle = i18n.t(
+        "refactor.extract_ignore",
+        diagnostic.detection.text,
+      );
+      const ignore = new CodeAction(ignoreTitle, CodeActionKind.QuickFix);
       ignore.command = {
         command: Commands.extract_ignore,
         title: ignoreTitle,
-        arguments: [
-          diagnostic.detection.text,
-        ],
-      }
-      ignore.diagnostics = [diagnostic]
+        arguments: [diagnostic.detection.text],
+      };
+      ignore.diagnostics = [diagnostic];
 
-      const ignoreFileTitle = i18n.t('refactor.extract_ignore_by_file', diagnostic.detection.text)
-      const ignoreByFile = new CodeAction(ignoreFileTitle, CodeActionKind.QuickFix)
+      const ignoreFileTitle = i18n.t(
+        "refactor.extract_ignore_by_file",
+        diagnostic.detection.text,
+      );
+      const ignoreByFile = new CodeAction(
+        ignoreFileTitle,
+        CodeActionKind.QuickFix,
+      );
       ignoreByFile.command = {
         command: Commands.extract_ignore,
         title: ignoreTitle,
-        arguments: [
-          diagnostic.detection.text,
-          document,
-        ],
-      }
-      ignoreByFile.diagnostics = [diagnostic]
+        arguments: [diagnostic.detection.text, document],
+      };
+      ignoreByFile.diagnostics = [diagnostic];
 
-      return [extract, ignoreByFile, ignore]
+      return [extract, ignoreByFile, ignore];
     }
 
     // user selection context
-    if (!(selection instanceof Selection))
-      return []
+    if (!(selection instanceof Selection)) return [];
 
-    const result = parseHardString(document.getText(selection), document.languageId)
-    if (!result)
-      return []
+    const result = parseHardString(
+      document.getText(selection),
+      document.languageId,
+    );
+    if (!result) return [];
 
-    const { text, args } = result
-    const actions: (Command | CodeAction)[] = []
+    const { text, args } = result;
+    const actions: (Command | CodeAction)[] = [];
 
     actions.push({
       command: Commands.extract_text,
-      title: i18n.t('refactor.extract_text'),
+      title: i18n.t("refactor.extract_text"),
       arguments: [],
-    })
+    });
 
     // Check for existing translations to recommend, convert them to their templates and then to commands, and add the commands to the command array
     CurrentFile.loader.keys
-      .map(key => ({
+      .map((key) => ({
         label: key,
-        description: CurrentFile.loader.getValueByKey(key, Config.displayLanguage, 30),
+        description: CurrentFile.loader.getValueByKey(
+          key,
+          Config.displayLanguage,
+          30,
+        ),
       }))
-      .filter(labelDescription => labelDescription.description === text)
-      .flatMap(t => Global.interpretRefactorTemplates(t.label, args, document, diagnostic?.detection))
-      .map(t => ({
+      .filter((labelDescription) => labelDescription.description === text)
+      .flatMap((t) =>
+        Global.interpretRefactorTemplates(
+          t.label,
+          args,
+          document,
+          diagnostic?.detection,
+        ),
+      )
+      .map((t) => ({
         command: Commands.replace_with,
-        title: i18n.t('refactor.replace_with', t),
+        title: i18n.t("refactor.replace_with", t),
         arguments: [t],
       }))
-      .forEach(c => actions.push(c))
+      .forEach((c) => actions.push(c));
 
-    return actions
+    return actions;
   }
 }
 
-const m: ExtensionModule = () => {
+export const extractModule: ExtensionModule = () => {
   return [
-    languages.registerCodeActionsProvider(
-      '*',
-      new ExtractProvider(),
-      {
-        providedCodeActionKinds: [
-          CodeActionKind.QuickFix,
-          CodeActionKind.Refactor,
-        ],
-      },
-    ),
-  ]
-}
-
-export default m
+    languages.registerCodeActionsProvider("*", new ExtractProvider(), {
+      providedCodeActionKinds: [
+        CodeActionKind.QuickFix,
+        CodeActionKind.Refactor,
+      ],
+    }),
+  ];
+};

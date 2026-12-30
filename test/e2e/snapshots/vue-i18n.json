@@ -1,0 +1,94 @@
+{
+  "get keys": [
+    {
+      "end": 49,
+      "key": "project",
+      "quoted": true,
+      "start": 42
+    },
+    {
+      "end": 83,
+      "key": "not_exists",
+      "quoted": true,
+      "start": 73
+    },
+    {
+      "end": 139,
+      "key": "car",
+      "quoted": true,
+      "start": 136
+    },
+    {
+      "end": 172,
+      "key": "apple",
+      "quoted": true,
+      "start": 167
+    },
+    {
+      "end": 221,
+      "key": "apple",
+      "quoted": true,
+      "start": 216
+    },
+    {
+      "end": 297,
+      "key": "nested.hello",
+      "quoted": true,
+      "start": 285
+    },
+    {
+      "end": 331,
+      "key": "nested.greeting",
+      "quoted": true,
+      "start": 316
+    },
+    {
+      "end": 425,
+      "key": "term",
+      "quoted": true,
+      "start": 421
+    },
+    {
+      "end": 537,
+      "key": "tos",
+      "quoted": true,
+      "start": 534
+    },
+    {
+      "end": 630,
+      "key": "term",
+      "quoted": true,
+      "start": 626
+    },
+    {
+      "end": 701,
+      "key": "tos",
+      "quoted": true,
+      "start": 698
+    },
+    {
+      "end": 764,
+      "key": "term",
+      "quoted": true,
+      "start": 760
+    },
+    {
+      "end": 835,
+      "key": "tos",
+      "quoted": true,
+      "start": 832
+    },
+    {
+      "end": 1050,
+      "key": "nested.foo.bar",
+      "quoted": true,
+      "start": 1036
+    },
+    {
+      "end": 1112,
+      "key": "nested.foo.bar",
+      "quoted": true,
+      "start": 1098
+    }
+  ]
+}

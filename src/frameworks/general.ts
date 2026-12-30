@@ -1,72 +1,48 @@
-import { TextDocument } from 'vscode'
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
-import { extractionsParsers, DefaultExtractionRules, DefaultDynamicExtractionsRules } from '~/extraction'
-import { Config } from '~/core'
+import type { TextDocument } from "vscode";
 
-class GeneralFramework extends Framework {
-  id = 'general'
-  display = 'General'
+import {
+  detectScriptHardStrings,
+  detectTemplateHardStrings,
+} from "@/extraction/detect";
+import type { LanguageId } from "@/utils/languageId";
+
+import { Framework } from "./base";
+
+export class GeneralFramework extends Framework {
+  id = "general";
+  display = "General";
 
   detection = {
     packageJSON: () => true,
-  }
+  };
 
   languageIds: LanguageId[] = [
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-    'html',
-  ]
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "html",
+  ];
 
   refactorTemplates(keypath: string, args: string[] = []) {
-    let params = `'${keypath}'`
-    if (args.length)
-      params += `, [${args.join(', ')}]`
-    return [
-      `$t(${params})`,
-      keypath,
-    ]
+    let params = `'${keypath}'`;
+    if (args.length) params += `, [${args.join(", ")}]`;
+    return [`$t(${params})`, keypath];
   }
 
-  usageMatchRegex = []
+  usageMatchRegex = [];
 
   supportAutoExtraction = [
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-    'html',
-  ]
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "html",
+  ];
 
   detectHardStrings(doc: TextDocument) {
-    const lang = doc.languageId
-    const text = doc.getText()
-
-    if (lang === 'html') {
-      return extractionsParsers.html.detect(
-        text,
-        DefaultExtractionRules,
-        DefaultDynamicExtractionsRules,
-        Config.extractParserHTMLOptions,
-        // <script>
-        script => extractionsParsers.babel.detect(
-          script,
-          DefaultExtractionRules,
-          DefaultDynamicExtractionsRules,
-          Config.extractParserBabelOptions,
-        ),
-      )
-    }
-    else {
-      return extractionsParsers.babel.detect(
-        text,
-        DefaultExtractionRules,
-        DefaultDynamicExtractionsRules,
-      )
-    }
+    return doc.languageId === "html"
+      ? detectTemplateHardStrings(doc.getText())
+      : detectScriptHardStrings(doc.getText());
   }
 }
-
-export default GeneralFramework

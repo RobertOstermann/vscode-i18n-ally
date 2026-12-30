@@ -1,16 +1,17 @@
-import { DetectionResult } from '~/core/types'
+import type { DetectionResult } from "@/core/types";
 
-const regexLeading = /^[\s\n]*/mg
-const regexTailing = /[\s\n]+$/mg
+const regexLeading = /^[\s\n]*/gm;
+const regexTailing = /[\s\n]+$/gm;
 
-export function trimDetection(detection: DetectionResult): DetectionResult | undefined {
-  const leadingSpace = detection.text.match(regexLeading)?.[0] || ''
-  const tailingSpace = detection.text.match(regexTailing)?.[0] || ''
-  detection.start += leadingSpace.length
-  detection.end -= tailingSpace.length
+export function trimDetection(
+  detection: DetectionResult,
+): DetectionResult | undefined {
+  const leadingSpace = detection.text.match(regexLeading)?.[0] || "";
+  const tailingSpace = detection.text.match(regexTailing)?.[0] || "";
+  detection.start += leadingSpace.length;
+  detection.end -= tailingSpace.length;
 
-  if (detection.start >= detection.end)
-    return undefined
+  if (detection.start >= detection.end) return undefined;
 
-  return detection
+  return detection;
 }

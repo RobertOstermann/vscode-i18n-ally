@@ -1,16 +1,10 @@
-import { BasicExtrationRule } from './basic'
-import { NonAsciiExtractionRule } from './non-ascii-characters'
-import { DynamicExtractionRule } from './dynamic'
+import { BasicExtractionRule } from "./basic";
+import { DynamicExtractionRule } from "./dynamic";
+import { NonAsciiExtractionRule } from "./nonAsciiCharacters";
 
-export * from './base'
-export * from './basic'
-export * from './non-ascii-characters'
-
-export const DefaultExtractionRules = [
-  new BasicExtrationRule(),
+export const defaultExtractionRules = [
+  new BasicExtractionRule(),
   new NonAsciiExtractionRule(),
-]
+];
 
-export const DefaultDynamicExtractionsRules = [
-  new DynamicExtractionRule(),
-]
+export const defaultDynamicExtractionsRules = [new DynamicExtractionRule()];

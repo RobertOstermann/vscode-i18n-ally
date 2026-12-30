@@ -1,39 +1,36 @@
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import type { LanguageId } from "@/utils/languageId";
 
-class GlobalizeFramework extends Framework {
-  id = 'globalize'
-  display= 'Globalize'
+import { Framework } from "./base";
 
-  detection= {
-    packageJSON: [
-      'globalize',
-    ],
-  }
+export class GlobalizeFramework extends Framework {
+  id = "globalize";
+  display = "Globalize";
+
+  detection = {
+    packageJSON: ["globalize"],
+  };
 
   languageIds: LanguageId[] = [
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-  ]
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+  ];
 
   // for visualize the regex, you can use https://regexper.com/
   usageMatchRegex = [
-    '.(?:messageFormatter|formatMessage)\\(\\s*[\'"`]({key})[\'"`]',
-  ]
+    ".(?:messageFormatter|formatMessage)\\(\\s*['\"`]({key})['\"`]",
+  ];
 
   refactorTemplates(keypath: string) {
     return [
       `Globalize.messageFormatter('${keypath}')`,
       `Globalize.formatMessage('${keypath}')`,
       keypath,
-    ]
+    ];
   }
 
   rewriteKeys(keypath: string) {
-    return keypath.replace(/\//g, '.')
+    return keypath.replace(/\//g, ".");
   }
 }
-
-export default GlobalizeFramework

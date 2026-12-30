@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+
+import { parsePathMatcher, replaceLocale } from "@/utils/pathMatcher";
+
+describe("PathMatching", () => {
+  const cases = [
+    [
+      "{namespace}/**/{locale}.json",
+      "moduleC/nested/locales/zh-cn.json",
+      "moduleC",
+      "zh-cn",
+    ],
+    [
+      "{namespaces}/{locale}.json",
+      "modules/nested/en.json",
+      "modules/nested",
+      "en",
+    ],
+    ["{namespaces}/{locale}.json", "modules/nested/en.js", null],
+    [
+      "{namespaces}/{locale}.(json|yml)",
+      "modules/nested/en.yml",
+      "modules/nested",
+      "en",
+    ],
+    ["{namespace}/{locale}.*", "nested/en.whatever", "nested", "en"],
+    ["{namespaces?}/{locale}.*", "nested/en.whatever", "nested", "en"],
+    ["{namespaces?}/?{locale}.*", "en.whatever", "", "en"],
+    [
+      "{locale}/{namespaces}.*",
+      "zh-cn/hello/world/messages.json",
+      "hello/world/messages",
+      "zh-cn",
+    ],
+    [
+      "{locale}/modules/{namespaces}.*",
+      "jp/modules/hello/world.json",
+      "hello/world",
+      "jp",
+    ],
+    ["{locale}/modules/*.*", "jp/modules/a.json", undefined, "jp"],
+    ["{locale}/modules/*.js", "jp/modules/a.js", undefined, "jp"],
+    ["**/{locale}.json", "fr.json", undefined, "fr"],
+    ["hello/**/{locale}.json", "hello/fr.json", undefined, "fr"],
+    ["nls.?{locale?}.json", "nls.json", undefined, ""],
+  ] as const;
+
+  for (const [map, path, expectedNamespace, expectedLocale] of cases) {
+    it(map, () => {
+      const re = parsePathMatcher(map);
+      const result = re.exec(path);
+
+      if (!result) {
+        expect(expectedNamespace).toEqual(null);
+      } else {
+        expect(result.groups?.namespace).toEqual(expectedNamespace);
+        expect(result.groups?.locale).toEqual(expectedLocale);
+      }
+    });
+  }
+});
+
+describe("ReplaceLocale", () => {
+  const cases = [
+    [
+      "en/nested/en.json",
+      "{namespaces}/{locale}.json",
+      "zh",
+      "en/nested/zh.json",
+    ],
+    [
+      "en/zh/fr/en.json",
+      "en/zh/{locale}/{namespace}.json",
+      "fr",
+      "en/zh/fr/en.json",
+    ],
+  ] as const;
+
+  for (const c of cases) {
+    it(c[0], () => {
+      const args = c.slice(0, -1);
+      const result = c[c.length - 1];
+      expect(
+        // @ts-ignore
+        replaceLocale(...args),
+      ).toEqual(result);
+    });
+  }
+});

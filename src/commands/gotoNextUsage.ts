@@ -1,94 +1,74 @@
-import { commands, Range, window } from 'vscode'
-import { GoToRange } from './gotoRange'
-import { CurrentFile, KeyDetector, KeyInDocument } from '~/core'
-import { Commands } from '~/extension'
-import { ExtensionModule } from '~/modules'
-import { EditorPanel } from '~/webview/panel'
+import { commands, Range, window } from "vscode";
 
-export function getCurrentUsagePos() {
-  const editor = window.activeTextEditor
-  const document = editor?.document
-  if (!editor || !document)
-    return
+import { CurrentFile } from "@/core/currentFile";
+import { KeyDetector } from "@/core/keyDetector";
+import type { KeyInDocument } from "@/core/types";
+import type { ExtensionModule } from "@/modules";
+import { EditorPanel } from "@/webview/panel";
 
-  const usages = KeyDetector.getUsages(document, CurrentFile.loader)
-  if (!usages?.keys.length)
-    return
+import { Commands } from "./commands";
+import { goToRange } from "./gotoRange";
 
-  const current = document.offsetAt(editor.selection.start)
+function getCurrentUsagePos() {
+  const editor = window.activeTextEditor;
+  const document = editor?.document;
+  if (!editor || !document) return;
+
+  const usages = KeyDetector.getUsages(document, CurrentFile.loader);
+  if (!usages?.keys.length) return;
+
+  const current = document.offsetAt(editor.selection.start);
 
   function getDiff(i: KeyInDocument) {
-    const diff = current - i.start
-    if (diff < 0)
-      return Infinity
-    return diff
+    const diff = current - i.start;
+    if (diff < 0) return Infinity;
+    return diff;
   }
 
-  const last = Array.from(usages.keys).sort((a, b) => getDiff(a) - getDiff(b))[0]
+  const last = Array.from(usages.keys).sort(
+    (a, b) => getDiff(a) - getDiff(b),
+  )[0];
 
-  if (!last)
-    return
+  if (!last) return;
 
-  const index = usages.keys.indexOf(last)
+  const index = usages.keys.indexOf(last);
 
-  return { index, usages, document }
+  return { index, usages, document };
 }
 
-export function GoToNextUsage() {
-  const result = getCurrentUsagePos()
-  if (result == null)
-    return
+/**
+ * Go to the usage that is `offset` usages away from the cursor, wrapping
+ * around.
+ */
+function goToUsage(offset: 1 | -1) {
+  const result = getCurrentUsagePos();
+  if (!result) return;
 
-  const { index, usages, document } = result
+  const { index, usages, document } = result;
+  const { length } = usages.keys;
 
-  const next = (index + 1) % usages.keys.length
-  const nextKey = usages.keys[next]
-
-  if (!nextKey)
-    return
+  const keyIndex = (index + offset + length) % length;
+  const key = usages.keys[keyIndex];
+  if (!key) return;
 
   if (EditorPanel.currentPanel) {
     EditorPanel.currentPanel.navigateKey({
-      keyIndex: next,
+      keyIndex,
       filepath: document.uri.fsPath,
-      ...nextKey,
-    })
-  }
-  else {
-    const range = new Range(document.positionAt(nextKey.start), document.positionAt(nextKey.end))
-    GoToRange(document, range)
+      ...key,
+    });
+  } else {
+    const range = new Range(
+      document.positionAt(key.start),
+      document.positionAt(key.end),
+    );
+    goToRange(document, range);
   }
 }
 
-export function GoToPrevUsage() {
-  const result = getCurrentUsagePos()
-  if (result == null)
-    return
-
-  const { index, usages, document } = result
-
-  const next = (index - 1 + usages.keys.length) % usages.keys.length
-  const prevKey = usages.keys[next]
-
-  if (!prevKey)
-    return
-
-  if (EditorPanel.currentPanel) {
-    EditorPanel.currentPanel.navigateKey({
-      keyIndex: next,
-      filepath: document.uri.fsPath,
-      ...prevKey,
-    })
-  }
-  else {
-    const range = new Range(document.positionAt(prevKey.start), document.positionAt(prevKey.end))
-    GoToRange(document, range)
-  }
-}
-
-export default <ExtensionModule> function() {
+export const gotoNextUsageModule: ExtensionModule = () => {
   return [
-    commands.registerCommand(Commands.go_to_next_usage, GoToNextUsage),
-    commands.registerCommand(Commands.go_to_prev_usage, GoToPrevUsage),
-  ]
-}
+    commands.registerCommand(Commands.go_to_next_usage, () => goToUsage(1)),
+    commands.registerCommand(Commands.go_to_prev_usage, () => goToUsage(-1)),
+  ];
+};

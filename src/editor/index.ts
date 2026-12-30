@@ -1,27 +1,25 @@
-import { flatten } from 'lodash'
-import annotation from './annotation'
-import completion from './completion'
-import extract from './extract'
-import definition from './definition'
-import refactor from './refactor'
-import problems from './problems'
-import reference from './reference'
-import statusbar from './statusbar'
-import reviewComments from './reviewComments'
-import { ExtensionModule } from '~/modules'
+import type { ExtensionModule } from "@/modules";
 
-const m: ExtensionModule = (ctx) => {
-  return flatten([
-    annotation(ctx),
-    completion(ctx),
-    extract(ctx),
-    refactor(ctx),
-    definition(ctx),
-    problems(ctx),
-    reference(ctx),
-    statusbar(ctx),
-    reviewComments(ctx),
-  ])
-}
+import { annotationModule } from "./annotation";
+import { completionModule } from "./completion";
+import { definitionModule } from "./definition";
+import { extractModule } from "./extract";
+import { problemsModule } from "./problems";
+import { refactorModule } from "./refactor";
+import { referenceModule } from "./reference";
+import { reviewCommentsModule } from "./reviewComments";
+import { statusBarModule } from "./statusBar";
 
-export default m
+export const editorModule: ExtensionModule = (ctx) => {
+  return [
+    annotationModule(ctx),
+    completionModule(ctx),
+    extractModule(ctx),
+    refactorModule(ctx),
+    definitionModule(ctx),
+    problemsModule(ctx),
+    referenceModule(ctx),
+    statusBarModule(ctx),
+    reviewCommentsModule(ctx),
+  ].flat();
+};

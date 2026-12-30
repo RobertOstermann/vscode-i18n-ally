@@ -1,32 +1,22 @@
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import type { LanguageId } from "@/utils/languageId";
 
-class JekyllFramework extends Framework {
-  id = 'jekyll'
-  display = 'Jekyll'
+import { Framework } from "./base";
+
+export class JekyllFramework extends Framework {
+  id = "jekyll";
+  display = "Jekyll";
 
   detection = {
-    gemfile: [
-      'jekyll-multiple-languages-plugin',
-    ],
-  }
+    gemfile: ["jekyll-multiple-languages-plugin"],
+  };
 
-  languageIds: LanguageId[] = [
-    'html',
-  ]
+  languageIds: LanguageId[] = ["html"];
 
-  usageMatchRegex = [
-    '\\{\\%\\s+t\\s+({key})\\s+\\%\\}',
-  ]
+  usageMatchRegex = ["\\{\\%\\s+t\\s+({key})\\s+\\%\\}"];
 
-  preferredKeystyle = 'nested' as const
+  preferredKeystyle = "nested" as const;
 
   refactorTemplates(keypath: string) {
-    return [
-      `{% t ${keypath} %}`,
-      keypath,
-    ]
+    return [`{% t ${keypath} %}`, keypath];
   }
 }
-
-export default JekyllFramework

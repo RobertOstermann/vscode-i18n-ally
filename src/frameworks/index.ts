@@ -1,42 +1,45 @@
-import { workspace } from 'vscode'
-import { PackageJSONParser, PubspecYAMLParser, ComposerJSONParser, GemfileParser } from '../packagesParsers'
-import { Framework, PackageFileType } from './base'
-import VueFramework from './vue'
-import FluentVueFramework from './fluent-vue'
-import ReactFramework from './react-intl'
-import I18nextFramework from './i18next'
-import ReactI18nextFramework from './react-i18next'
-import NextIntlFramework from './next-intl'
-import NextInternationalFramework from './next-international'
-import ShopifyI18nextFramework from './i18next-shopify'
-import VSCodeFramework from './vscode'
-import NgxTranslateFramework from './ngx-translate'
-import I18nTagFramework from './i18n-tag'
-import VueSFCFramework from './vue-sfc'
-import FlutterFramework from './flutter'
-import EmberFramework from './ember'
-import CustomFramework from './custom'
-import PhpJoomlaFramework from './php-joomla'
-import ChromeExtensionFramework from './chrome-ext'
-import RubyRailsFramework from './ruby-rails'
-import LaravelFramework from './laravel'
-import TranslocoFramework from './transloco'
-import SvelteFramework from './svelte'
-import PolyglotFramework from './polyglot'
-import GlobalizeFramework from './globalize'
-import UI5Framework from './ui5'
-import NextTranslateFramework from './next-translate'
-import PhpGettextFramework from './php-gettext'
-import GeneralFramework from './general'
-import LinguiFramework from './lingui'
-import JekyllFramework from './jekyll'
-import FluentVueSFCFramework from './fluent-vue-sfc'
-import i18n from '~/i18n'
-import { Log } from '~/utils'
+import { workspace } from "vscode";
 
-export * from './base'
+import { i18n } from "@/i18n";
+import { ComposerJSONParser } from "@/packagesParsers/composerJson";
+import { GemfileParser } from "@/packagesParsers/gemfile";
+import { PackageJSONParser } from "@/packagesParsers/packageJson";
+import { PubspecYAMLParser } from "@/packagesParsers/pubspecYaml";
+import { Log } from "@/utils/log";
 
-export type PackageDependencies = Partial<Record<PackageFileType, string[]>>
+import type { Framework, PackageFileType } from "./base";
+import { ChromeExtensionFramework } from "./chromeExt";
+import { CustomFramework } from "./custom";
+import { EmberFramework } from "./ember";
+import { FluentVueFramework } from "./fluentVue";
+import { FluentVueSFCFramework } from "./fluentVueSfc";
+import { FlutterFramework } from "./flutter";
+import { GeneralFramework } from "./general";
+import { GlobalizeFramework } from "./globalize";
+import { I18nextFramework } from "./i18next";
+import { ShopifyI18nextFramework } from "./i18nextShopify";
+import { I18nTagFramework } from "./i18nTag";
+import { JekyllFramework } from "./jekyll";
+import { LaravelFramework } from "./laravel";
+import { LinguiFramework } from "./lingui";
+import { NextInternationalFramework } from "./nextInternational";
+import { NextIntlFramework } from "./nextIntl";
+import { NextTranslateFramework } from "./nextTranslate";
+import { NgxTranslateFramework } from "./ngxTranslate";
+import { PhpGettextFramework } from "./phpGettext";
+import { PhpJoomlaFramework } from "./phpJoomla";
+import { PolyglotFramework } from "./polyglot";
+import { ReactI18nextFramework } from "./reactI18next";
+import { ReactFramework } from "./reactIntl";
+import { RubyRailsFramework } from "./rubyRails";
+import { SvelteFramework } from "./svelte";
+import { TranslocoFramework } from "./transloco";
+import { UI5Framework } from "./ui5";
+import { VSCodeFramework } from "./vscode";
+import { VueFramework } from "./vue";
+import { VueSFCFramework } from "./vueSfc";
+
+export type PackageDependencies = Partial<Record<PackageFileType, string[]>>;
 
 export const frameworks: Framework[] = [
   // Custom should be the first one
@@ -73,83 +76,87 @@ export const frameworks: Framework[] = [
   // Vue SFC and FluentVue SFC should be the last ones
   new VueSFCFramework(),
   new FluentVueSFCFramework(),
-]
+];
 
 export function getFramework(id: string): Framework | undefined {
-  return frameworks.find(f => f.id === id)
+  return frameworks.find((f) => f.id === id);
 }
 
-export function getPackageDependencies(projectUrl: string): PackageDependencies {
-  const result: PackageDependencies = {}
+export function getPackageDependencies(
+  projectUrl: string,
+): PackageDependencies {
+  const result: PackageDependencies = {};
 
-  if (!projectUrl || !workspace.workspaceFolders)
-    return result
+  if (!projectUrl || !workspace.workspaceFolders) return result;
 
-  result.none = []
-  result.packageJSON = PackageJSONParser.load(projectUrl)
-  result.pubspecYAML = PubspecYAMLParser.load(projectUrl)
-  result.composerJSON = ComposerJSONParser.load(projectUrl)
-  result.gemfile = GemfileParser.load(projectUrl)
+  result.none = [];
+  result.packageJSON = PackageJSONParser.load(projectUrl);
+  result.pubspecYAML = PubspecYAMLParser.load(projectUrl);
+  result.composerJSON = ComposerJSONParser.load(projectUrl);
+  result.gemfile = GemfileParser.load(projectUrl);
 
-  return result
+  return result;
 }
 
-export function getEnabledFrameworks(dependencies: PackageDependencies, root: string) {
+export function getEnabledFrameworks(
+  dependencies: PackageDependencies,
+  root: string,
+) {
   let enabledFrameworks = frameworks.filter((framework) => {
     for (const k of Object.keys(dependencies)) {
-      const key = k as PackageFileType
-      const packages = dependencies[key]
-      const req = framework.detection[key]
+      const key = k as PackageFileType;
+      const packages = dependencies[key];
+      const req = framework.detection[key];
 
       if (packages && req) {
-        if (typeof req === 'function') {
-          return req(packages, root)
-        }
-        else if (Array.isArray(req)) {
-          return req.some(key => packages.includes(key))
-        }
-        else {
-          const none = req.none ? !req.none.some(key => packages.includes(key)) : true
-          const any = req.any ? req.any.some(key => packages.includes(key)) : true
-          const every = req.every ? req.every.every(key => packages.includes(key)) : true
-
-          return none && any && every
+        if (typeof req === "function") {
+          return req(packages, root);
+        } else if (Array.isArray(req)) {
+          return req.some((key) => packages.includes(key));
+        } else {
+          const isInstalled = (name: string) => packages.includes(name);
+          return (
+            !req.none?.some(isInstalled) &&
+            (req.any?.some(isInstalled) ?? true) &&
+            (req.every?.every(isInstalled) ?? true)
+          );
         }
       }
     }
 
-    return false
-  })
+    return false;
+  });
 
   for (const framework of enabledFrameworks) {
-    if (framework.monopoly)
-      enabledFrameworks = [framework]
+    if (framework.monopoly) enabledFrameworks = [framework];
   }
 
   // don't enable if only general framework is presented
-  if (enabledFrameworks.length === 1 && enabledFrameworks[0].id === 'general')
-    enabledFrameworks = []
+  if (enabledFrameworks.length === 1 && enabledFrameworks[0]?.id === "general")
+    enabledFrameworks = [];
 
-  return enabledFrameworks
+  return enabledFrameworks;
 }
 
 export function getEnabledFrameworksByIds(ids: string[], root: string) {
-  const missedFrameworks: string[] = []
+  const missedFrameworks: string[] = [];
   const enabledFrameworks = ids.flatMap((id) => {
-    const framework = frameworks.find(f => f.id === id)
+    const framework = getFramework(id);
     if (!framework) {
-      missedFrameworks.push(id)
-      return []
+      missedFrameworks.push(id);
+      return [];
     }
 
-    if (framework instanceof CustomFramework)
-      framework.load(root)
+    if (framework instanceof CustomFramework) framework.load(root);
 
-    return [framework]
-  })
+    return [framework];
+  });
 
   if (missedFrameworks.length > 0)
-    Log.warn(i18n.t('prompt.frameworks_not_found', missedFrameworks.join(', ')), true)
+    Log.warn(
+      i18n.t("prompt.frameworks_not_found", missedFrameworks.join(", ")),
+      true,
+    );
 
-  return enabledFrameworks
+  return enabledFrameworks;
 }

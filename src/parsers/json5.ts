@@ -1,47 +1,42 @@
-import JSON5 from 'json5'
-import { Parser } from './base'
-import { KeyStyle } from '~/core'
+import JSON5 from "json5";
+
+import type { KeyStyle } from "@/core/types";
+
+import { Parser } from "./base";
 
 export class Json5Parser extends Parser {
-  id = 'json5'
+  id = "json5";
 
   constructor() {
-    super(['json5'], 'json5')
+    super(["json5"], "json5");
   }
 
   async parse(text: string) {
-    if (!text || !text.trim())
-      return {}
-    return JSON5.parse(text)
+    if (!text || !text.trim()) return {};
+    return JSON5.parse(text);
   }
 
   async dump(object: object) {
     return JSON5.stringify(object, {
-      space: this.options.tab === '\t' ? this.options.tab : this.options.indent,
-    })
+      space: this.options.tab === "\t" ? this.options.tab : this.options.indent,
+    });
   }
 
   navigateToKey(text: string, keypath: string, keystyle: KeyStyle) {
-    const keys = keystyle === 'flat'
-      ? [keypath]
-      : keypath.split('.')
+    const keys = keystyle === "flat" ? [keypath] : keypath.split(".");
 
     // build regex to search key
     let regexString = keys
       .map((key, i) => `^[ \\t]{${(i + 1) * this.options.indent}}"?${key}"?: ?`)
-      .join('[\\s\\S]*')
-    regexString += '(?:"?(.*)"?|({))'
-    const regex = new RegExp(regexString, 'gm')
+      .join("[\\s\\S]*");
+    regexString += '(?:"?(.*)"?|({))';
+    const regex = new RegExp(regexString, "gm");
 
-    const match = regex.exec(text)
-    if (match && match.length >= 2) {
-      const end = match.index + match[0].length - 1
-      const value = match[1] || match[2]
-      const start = end - value.length
-      return { start, end, key: keypath, quoted: true }
-    }
-    else {
-      return undefined
-    }
+    const match = regex.exec(text);
+    if (!match) return undefined;
+
+    const end = match.index + match[0].length - 1;
+    const value = match[1] || match[2] || "";
+    return { start: end - value.length, end, key: keypath, quoted: true };
   }
 }

@@ -1,51 +1,57 @@
-import { TextDocument } from 'vscode'
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
-import { DefaultDynamicExtractionsRules, DefaultExtractionRules, extractionsParsers } from '~/extraction'
-import { Config, DetectionResult } from '~/core'
+import type { TextDocument } from "vscode";
 
-class VueFramework extends Framework {
-  id = 'vue'
-  display = 'Vue'
+import type { DetectionResult } from "@/core/types";
+import { detectTemplateHardStrings } from "@/extraction/detect";
+import type { LanguageId } from "@/utils/languageId";
+
+import { Framework } from "./base";
+
+export class VueFramework extends Framework {
+  id = "vue";
+  display = "Vue";
 
   detection = {
     packageJSON: [
-      'vue-i18n',
-      'vuex-i18n',
-      '@panter/vue-i18next',
-      '@nuxtjs/i18n',
-      'nuxt-i18n',
-      '@intlify/nuxt3',
+      "vue-i18n",
+      "vuex-i18n",
+      "@panter/vue-i18next",
+      "@nuxtjs/i18n",
+      "nuxt-i18n",
+      "@intlify/nuxt3",
     ],
-  }
+  };
 
   languageIds: LanguageId[] = [
-    'vue',
-    'vue-html',
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-    'ejs',
-  ]
+    "vue",
+    "vue-html",
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "ejs",
+  ];
 
   // for visualize the regex, you can use https://regexper.com/
   usageMatchRegex = [
-    '(?:i18n(?:-\\w+)?[ \\n]\\s*(?:\\w+=[\'"][^\'"]*[\'"][ \\n]\\s*)?(?:key)?path=|v-t=[\'"`{]|(?:this\\.|\\$|i18n\\.|[^\\w\\d])(?:t|tc|te)\\()\\s*[\'"`]({key})[\'"`]'
-  ]
+    "(?:i18n(?:-\\w+)?[ \\n]\\s*(?:\\w+=['\"][^'\"]*['\"][ \\n]\\s*)?(?:key)?path=|v-t=['\"`{]|(?:this\\.|\\$|i18n\\.|[^\\w\\d])(?:t|tc|te)\\()\\s*['\"`]({key})['\"`]",
+  ];
 
-  refactorTemplates(keypath: string, args: string[] = [], doc?: TextDocument, detection?: DetectionResult) {
-    let params = `'${keypath}'`
-    if (args.length)
-      params += `, [${args.join(', ')}]`
+  refactorTemplates(
+    keypath: string,
+    args: string[] = [],
+    doc?: TextDocument,
+    detection?: DetectionResult,
+  ) {
+    let params = `'${keypath}'`;
+    if (args.length) params += `, [${args.join(", ")}]`;
 
     switch (detection?.source) {
-      case 'html-inline':
-        return [`{{ $t(${params}) }}`]
-      case 'html-attribute':
-        return [`$t(${params})`]
-      case 'js-string':
-        return [`this.$t(${params})`, `i18n.t(${params})`, `t(${params})`]
+      case "html-inline":
+        return [`{{ $t(${params}) }}`];
+      case "html-attribute":
+        return [`$t(${params})`];
+      case "js-string":
+        return [`this.$t(${params})`, `i18n.t(${params})`, `t(${params})`];
     }
 
     return [
@@ -57,32 +63,16 @@ class VueFramework extends Framework {
       `{{ t(${params}) }}`,
       `t(${params})`,
       keypath,
-    ]
+    ];
   }
 
   enableFeatures = {
     LinkedMessages: true,
-  }
+  };
 
-  supportAutoExtraction = ['vue']
+  supportAutoExtraction = ["vue"];
 
   detectHardStrings(doc: TextDocument) {
-    const text = doc.getText()
-
-    return extractionsParsers.html.detect(
-      text,
-      DefaultExtractionRules,
-      DefaultDynamicExtractionsRules,
-      Config.extractParserHTMLOptions,
-      // <script>
-      script => extractionsParsers.babel.detect(
-        script,
-        DefaultExtractionRules,
-        DefaultDynamicExtractionsRules,
-        Config.extractParserBabelOptions,
-      ),
-    )
+    return detectTemplateHardStrings(doc.getText());
   }
 }
-
-export default VueFramework

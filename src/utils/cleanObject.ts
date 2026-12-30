@@ -1,49 +1,21 @@
-/* eslint-disable @typescript-eslint/no-use-before-define */
+import { isNil } from "lodash";
 
-export function cleanArray(obj: any[]) {
-  obj = obj
-    .map((i: any) => cleanObject(i))
-    .filter((i: any) => i != null)
-
-  if (!obj.length)
-    return undefined
-
-  return obj
+export function cleanArray(array: any[]) {
+  const cleaned = array.map((i) => cleanObject(i)).filter((i) => !isNil(i));
+  return cleaned.length ? cleaned : undefined;
 }
 
-/**
- * Remove undefined, empty objects, empty arrays from an object.
- *
- */
-export function cleanObject(obj: any) {
-  if (obj == null)
-    return undefined
-
-  if (Array.isArray(obj))
-    return cleanArray(obj)
-
-  if (typeof obj !== 'object')
-    return obj
+/** Remove undefined, empty objects, empty arrays from an object. */
+export function cleanObject(obj: any): any {
+  if (isNil(obj)) return undefined;
+  if (Array.isArray(obj)) return cleanArray(obj);
+  if (typeof obj !== "object") return obj;
 
   for (const key of Object.keys(obj)) {
-    if (obj[key] == null) {
-      delete obj[key]
-    }
-    else if (typeof obj[key] === 'object') {
-      obj[key] = cleanObject(obj[key])
-      if (obj[key] == null)
-        delete obj[key]
-    }
-    else if (Array.isArray(obj[key])) {
-      obj[key] = cleanArray(obj[key])
-
-      if (obj[key] == null)
-        delete obj[key]
-    }
+    const value = cleanObject(obj[key]);
+    if (isNil(value)) delete obj[key];
+    else obj[key] = value;
   }
 
-  if (!Object.keys(obj).length)
-    return undefined
-
-  return obj
+  return Object.keys(obj).length ? obj : undefined;
 }

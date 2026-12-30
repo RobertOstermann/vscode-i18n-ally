@@ -1,5 +1,2 @@
-// @ts-ignore
-export const isProd: boolean = process.env.NODE_ENV === 'production'
-export const isDev = !isProd
-// @ts-ignore
-export const isTest: boolean = process.env.NODE_ENV === 'test'
+// replaced at build time, see scripts/build.ts
+export const isDev = process.env.I18N_ALLY_ENV === "development";

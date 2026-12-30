@@ -1,22 +1,68 @@
-dist
-out
-node_modules
-web_modules
-.vscode-test/
-*.vsix
-*.zip
-.DS_Store
-.cache
+##################################################
+#################### general #####################
+##################################################
+./vscode
+./vs
 
+.vscode/command_variables.json
+temp
+
+# claude
+CLAUDE.local.md
+.claude/skills/local-*/
+
+##################################################
+##################### client #####################
+##################################################
+
+# dependencies
+node_modules
+.pnp
+.pnp.js
+
+# lock files (npm only)
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
+
+# vscode
+.vscode/*
+!.vscode/recommended/
+!.vscode/extensions.json
+!.vscode/i18n-ally-reviews.yml
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# typescript
+*.tsbuildinfo
+
+# vscode extension
+*.vsix
+.vscode-test/
+
+# production
+dist
+
+# local scratch files, may hold secrets
+temp/
+
+# generated from locales/ by the build
+package.nls*.json
+
+# tests
+test/**/temp/
+
+# examples
 examples/**/package-lock.json
 examples/**/i18n-ally-reviews.yml
-package.nls.*
-stats.json
-
-test-resources
-test/**/temp/
-test/e2e-out/
-test/e2e-fixtures-temp/
-test/fixtures-temp/
-test/fixture-scripts-out/
-/.idea/

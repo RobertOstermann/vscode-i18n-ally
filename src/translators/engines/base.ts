@@ -1,31 +1,31 @@
 export interface TranslateEngineConfig {
-  timeout?: number
-  apiKey?: string
+  timeout?: number;
+  apiKey?: string;
 }
 
 export interface TranslateOptions {
-  text: string
-  from?: string
-  to?: string
+  text: string;
+  from?: string;
+  to?: string;
 }
 
 export interface TranslateResult {
-  text: string
-  from: string
-  to: string
-  response: any
-  linkToResult: string
-  error?: Error
-  result?: string[]
-  detailed?: string[]
+  text: string;
+  from: string;
+  to: string;
+  response: any;
+  linkToResult: string;
+  error?: Error;
+  result?: string[];
+  detailed?: string[];
 }
 
-export default abstract class TranslateEngine {
+export abstract class TranslateEngine {
   constructor(public config: TranslateEngineConfig = {}) {}
 
   resolve(lang: string) {
-    return lang
+    return lang;
   }
 
-  abstract translate(options: TranslateOptions): Promise<TranslateResult>
+  abstract translate(options: TranslateOptions): Promise<TranslateResult>;
 }

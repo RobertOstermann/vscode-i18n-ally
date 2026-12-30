@@ -1,32 +1,42 @@
-// See https://go.microsoft.com/fwlink/?LinkId=733558
-// for the documentation about the tasks.json format
 {
   "version": "2.0.0",
   "tasks": [
+    /* Extension */
     {
+      "label": "extension - build",
       "type": "npm",
-      "script": "dev",
+      "script": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "extension - watch",
+      "type": "npm",
+      "script": "watch",
       "isBackground": true,
-      "presentation": {
-        "reveal": "never"
-      },
       "problemMatcher": {
-        "fileLocation": "relative",
-        "pattern": {
-          "regexp": "_______",
-          "file": 1,
-          "location": 2,
-          "severity": 3,
-          "code": 4,
-          "message": 5
-        },
+        "owner": "esbuild",
+        "pattern": { "regexp": "^$" },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Compilation  starting...",
-          "endsPattern": "Compilation  finished"
+          "beginsPattern": "^> i18n-ally-ostermann@",
+          "endsPattern": "Watching for changes"
         }
       },
-      "group": "build"
+      "presentation": { "panel": "dedicated", "close": false }
+    },
+    {
+      "label": "extension - package",
+      "type": "shell",
+      "command": "npx @vscode/vsce package",
+      "problemMatcher": []
+    },
+    /* Checks */
+    {
+      "label": "checks",
+      "type": "npm",
+      "script": "checks",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "close": false }
     }
   ]
 }

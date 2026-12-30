@@ -1,0 +1,18 @@
+# lock files
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# github files
+.github/CODEOWNERS
+
+# build output
+dist
+
+# generated files
+package.nls*.json
+
+# fixtures and examples keep their own style
+examples
+test/fixtures
+test/temp

@@ -1,8 +1,9 @@
-import { window, env } from 'vscode'
-import { LocaleTreeItem } from '~/views'
-import i18n from '~/i18n'
+import { env, window } from "vscode";
 
-export async function CopyKey({ node }: LocaleTreeItem) {
-  await env.clipboard.writeText(node.keypath)
-  window.showInformationMessage(i18n.t('prompt.key_copied'))
+import { i18n } from "@/i18n";
+import type { LocaleTreeItem } from "@/views/items/localeTreeItem";
+
+export async function copyKey({ node }: LocaleTreeItem) {
+  await env.clipboard.writeText(node.keypath);
+  window.showInformationMessage(i18n.t("prompt.key_copied"));
 }

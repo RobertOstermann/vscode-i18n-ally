@@ -1,10 +1,16 @@
-import { NoneTagSystem } from './none'
-import { BCP47 } from './bcp47'
-import { BaseTagSystem } from './base'
-import { LegacyTagSystem } from './legacy'
+import type { BaseTagSystem } from "./base";
+import { BCP47 } from "./bcp47";
+import { LegacyTagSystem } from "./legacy";
+import { NoneTagSystem } from "./none";
 
-export const TagSystems: Record<string, BaseTagSystem> = {
+const defaultTagSystem = new BCP47();
+
+const tagSystems: Record<string, BaseTagSystem> = {
   none: new NoneTagSystem(),
-  bcp47: new BCP47(),
+  bcp47: defaultTagSystem,
   legacy: new LegacyTagSystem(),
+};
+
+export function getTagSystem(id = "bcp47"): BaseTagSystem {
+  return tagSystems[id] ?? defaultTagSystem;
 }

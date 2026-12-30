@@ -1,29 +1,102 @@
-name: Release
+name: 🚀 Release
 
+# Nothing is published by pushing a tag alone:
+# - Pushing a tag like `v3.0.0` builds the `.vsix` and attaches it to a draft
+#   GitHub release.
+# - Publishing to the stores is a separate, manual run on a tag ("Run workflow" with
+#   `publish` ticked) and needs the `release` environment's approval.
 on:
   push:
     tags:
-      - v*
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the VS Code Marketplace and Open VSX
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
-  release:
+  package:
+    name: Package
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Read the version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "v${{ steps.version.outputs.version }}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${{ steps.version.outputs.version }}"
+            exit 1
+          fi
+
+      - name: TypeScript Check
+        run: npm run ts:check
+
+      - name: ESLint Check
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Translations Check
+        run: npm run validate:translations
+
+      - name: Audit
+        run: npm run audit
+
+      - name: Package
+        # Without `--no-dependencies`: ts-node and TypeScript are not bundled
+        run: npx --yes @vscode/vsce@4.1.1 package -o i18n-ally-ostermann.vsix
+
+      - uses: actions/upload-artifact@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
+          name: i18n-ally-ostermann-vsix
+          path: i18n-ally-ostermann.vsix
+          if-no-files-found: error
+
+      - name: Create a draft GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" i18n-ally-ostermann.vsix \
+            --draft --title "${GITHUB_REF_NAME}" \
+            --notes "See the [change log](CHANGELOG.md)."
+
+  publish:
+    name: Publish
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment in the repository settings.
+    environment: release
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 18
-      - run: npm i -g vsce ovsx
-      - run: yarn install
-      - run: yarn run gh:release
+          name: i18n-ally-ostermann-vsix
+
+      - name: Publish to the VS Code Marketplace
         env:
-          CONVENTIONAL_GITHUB_RELEASER_TOKEN: ${{secrets.GITHUB_TOKEN}}
-      - run: yarn run build
-      - run: vsce publish -p ${{secrets.VSCE_TOKEN}}
+          VSCE_PAT: ${{ secrets.VSCE_TOKEN }}
+        run: npx --yes @vscode/vsce@4.1.1 publish --packagePath i18n-ally-ostermann.vsix
+
+      - name: Publish to Open VSX
         env:
-          VSCE_TOKEN: ${{secrets.VSCE_TOKEN}}
-      - run: ovsx publish -p ${{secrets.OVSX_TOKEN}}
-        env:
-          OVSX_TOKEN: ${{secrets.OVSX_TOKEN}}
+          OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
+        run: npx --yes ovsx@1.5.0 publish i18n-ally-ostermann.vsix

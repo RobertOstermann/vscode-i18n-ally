@@ -1,105 +1,113 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { TextDocument } from 'vscode'
-import { LanguageId } from '~/utils'
-import { DirStructure, OptionalFeatures, RewriteKeySource, RewriteKeyContext, DataProcessContext, KeyStyle, Config } from '~/core'
-import { DetectionResult } from '~/core/types'
+import type { TextDocument } from "vscode";
 
-export type FrameworkDetectionDefine = string[] | { none?: string[]; every?: string[]; any?: string[] } | ((packages: string[], root: string) => boolean)
+import { Config } from "@/core/config";
+import type {
+  DataProcessContext,
+  DetectionResult,
+  DirStructure,
+  KeyStyle,
+  OptionalFeatures,
+  RewriteKeyContext,
+  RewriteKeySource,
+} from "@/core/types";
+import type { LanguageId } from "@/utils/languageId";
 
-export type PackageFileType
-= 'packageJSON'
-| 'pubspecYAML'
-| 'composerJSON'
-| 'gemfile'
-| 'none'
+export type FrameworkDetectionDefine =
+  | string[]
+  | { none?: string[]; every?: string[]; any?: string[] }
+  | ((packages: string[], root: string) => boolean);
+
+export type PackageFileType =
+  "packageJSON" | "pubspecYAML" | "composerJSON" | "gemfile" | "none";
 
 export interface ScopeRange {
-  start: number
-  end: number
-  namespace: string
+  start: number;
+  end: number;
+  namespace: string;
 }
 
 export abstract class Framework {
-  abstract id: string
-  abstract display: string
-  monopoly?: boolean
-  enabledParsers?: string[]
-  derivedKeyRules?: string[]
-  namespaceDelimiter?: string
-  supportAutoExtraction?: string[]
+  abstract id: string;
+  abstract display: string;
+  monopoly?: boolean;
+  enabledParsers?: string[];
+  derivedKeyRules?: string[];
+  namespaceDelimiter?: string;
+  supportAutoExtraction?: string[];
 
-  /**
-   * Packages names determine whether a frameworks should enable or not
-   */
-  abstract detection: Partial<Record<PackageFileType, FrameworkDetectionDefine>>
+  /** Packages names determine whether a frameworks should enable or not */
+  abstract detection: Partial<
+    Record<PackageFileType, FrameworkDetectionDefine>
+  >;
 
-  /**
-   * Language Ids to enables annotations
-   */
-  abstract languageIds: LanguageId[]
+  /** Language Ids to enables annotations */
+  abstract languageIds: LanguageId[];
 
-  /**
-   * Array of regex for detect keys in document
-   */
-  abstract usageMatchRegex: string | RegExp | (string | RegExp)[] | ((languageId?: string, filepath?: string) => string | RegExp | (string | RegExp)[])
+  /** Array of regex for detect keys in document */
+  abstract usageMatchRegex:
+    | string
+    | RegExp
+    | (string | RegExp)[]
+    | ((
+        languageId?: string,
+        filepath?: string,
+      ) => string | RegExp | (string | RegExp)[]);
 
-  /**
-   * Return possible choices of replacement for messages extracted from code
-   */
-  abstract refactorTemplates (keypath: string, args?: string[], document?: TextDocument, detection?: DetectionResult): string[]
+  /** Return possible choices of replacement for messages extracted from code */
+  abstract refactorTemplates(
+    keypath: string,
+    args?: string[],
+    document?: TextDocument,
+    detection?: DetectionResult,
+  ): string[];
 
-  /**
-   * Analysis the file and get hard strings
-   */
+  /** Analysis the file and get hard strings */
   detectHardStrings(document: TextDocument): DetectionResult[] | undefined {
-    return undefined
+    return undefined;
   }
 
-  /**
-   * Tell the key dector how to add prefix scopes
-   */
+  /** Tell the key dector how to add prefix scopes */
   getScopeRange(document: TextDocument): ScopeRange[] | undefined {
-    return undefined
+    return undefined;
   }
 
-  /**
-   * Locale file's name match
-   */
+  /** Locale file's name match */
   pathMatcher(dirStructure?: DirStructure): string {
-    if (dirStructure === 'file')
-      return '{locale}.{ext}'
-    else if (Config.namespace)
-      return '{locale}/**/{namespace}.{ext}'
-    else
-      return '{locale}/**/*.{ext}'
+    if (dirStructure === "file") return "{locale}.{ext}";
+    else if (Config.namespace) return "{locale}/**/{namespace}.{ext}";
+    else return "{locale}/**/*.{ext}";
   }
 
-  preferredLocalePaths?: string[]
+  preferredLocalePaths?: string[];
 
-  preferredKeystyle?: KeyStyle
+  preferredKeystyle?: KeyStyle;
 
-  preferredDirStructure?: DirStructure
+  preferredDirStructure?: DirStructure;
 
-  enableFeatures?: OptionalFeatures
+  enableFeatures?: OptionalFeatures;
 
-  getUsageMatchRegex(languageId = '*', filepath?: string) {
-    let reg: string | RegExp | (string | RegExp)[] | undefined
-    if (typeof this.usageMatchRegex === 'function')
-      reg = this.usageMatchRegex(languageId, filepath)
-    else
-      reg = this.usageMatchRegex
-    return reg
+  getUsageMatchRegex(languageId = "*", filepath?: string) {
+    let reg: string | RegExp | (string | RegExp)[] | undefined;
+    if (typeof this.usageMatchRegex === "function")
+      reg = this.usageMatchRegex(languageId, filepath);
+    else reg = this.usageMatchRegex;
+    return reg;
   }
 
-  rewriteKeys(key: string, source: RewriteKeySource, context: RewriteKeyContext = {}) {
-    return key
+  rewriteKeys(
+    key: string,
+    source: RewriteKeySource,
+    context: RewriteKeyContext = {},
+  ) {
+    return key;
   }
 
   preprocessData(data: object, context: DataProcessContext): object {
-    return data
+    return data;
   }
 
   deprocessData(data: object, context: DataProcessContext): object {
-    return data
+    return data;
   }
 }

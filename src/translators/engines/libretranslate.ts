@@ -1,40 +1,39 @@
-import axios from 'axios'
-import TranslateEngine, { TranslateOptions, TranslateResult } from './base'
-import { Config } from '~/core'
+import axios from "axios";
 
-export default class LibreTranslate extends TranslateEngine {
-  apiRoot = 'http://localhost:5000'
+import { Config } from "@/core/config";
+
+import type { TranslateOptions, TranslateResult } from "./base";
+import { TranslateEngine } from "./base";
+
+export class LibreTranslate extends TranslateEngine {
+  apiRoot = "http://localhost:5000";
 
   async translate(options: TranslateOptions) {
-    const {
-      from = 'auto',
-      to = 'auto',
-    } = options
+    const { from = "auto", to = "auto" } = options;
 
-    let apiRoot = this.apiRoot
-    if (Config.libreTranslateApiRoot)
-      apiRoot = Config.libreTranslateApiRoot
+    let apiRoot = this.apiRoot;
+    if (Config.libreTranslateApiRoot) apiRoot = Config.libreTranslateApiRoot;
 
-    const response = await axios.post(`${apiRoot}/translate`, {
-      q: options.text,
-      source: from,
-      target: to,
-      format: "html",
-    }, {
-      headers: {
-        'Content-Type': 'application/json',
+    const response = await axios.post(
+      `${apiRoot}/translate`,
+      {
+        q: options.text,
+        source: from,
+        target: to,
+        format: "html",
       },
-    },
-    )
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      },
+    );
 
-    return this.transform(response, options)
+    return this.transform(response, options);
   }
 
   transform(response: any, options: TranslateOptions): TranslateResult {
-    const {
-      text,
-      to = 'auto',
-    } = options
+    const { text, to = "auto" } = options;
 
     const r: TranslateResult = {
       text,
@@ -42,9 +41,9 @@ export default class LibreTranslate extends TranslateEngine {
       from: response.src,
       response,
       result: [response.data.translatedText],
-      linkToResult: '',
-    }
+      linkToResult: "",
+    };
 
-    return r
+    return r;
   }
 }

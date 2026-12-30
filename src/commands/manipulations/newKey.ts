@@ -1,67 +1,66 @@
-import { window } from 'vscode'
-import { overrideConfirm } from '../overrideConfirm'
-import { keypathValidate, Log, promptEdit } from '~/utils'
-import i18n from '~/i18n'
-import { CurrentFile, Config, Global, PendingWrite, Telemetry, TelemetryKey } from '~/core'
+import { window } from "vscode";
 
-export async function NewKey(keypath?: string) {
-  Telemetry.track(TelemetryKey.NewKey)
+import { overrideConfirm } from "@/commands/overrideConfirm";
+import { Config } from "@/core/config";
+import { CurrentFile } from "@/core/currentFile";
+import { Global } from "@/core/global";
+import type { PendingWrite } from "@/core/types";
+import { i18n } from "@/i18n";
+import { keypathValidate } from "@/utils/keypathValidate";
+import { Log } from "@/utils/log";
+import { promptEdit } from "@/utils/prompts";
 
+export async function newKey(keypath?: string) {
   try {
     keypath = await window.showInputBox({
-      value: typeof keypath === 'string' ? keypath : '',
-      prompt: i18n.t('prompt.new_key_path'),
+      value: typeof keypath === "string" ? keypath : "",
+      prompt: i18n.t("prompt.new_key_path"),
       ignoreFocusOut: true,
-    })
+    });
 
-    if (!keypath)
-      return
+    if (!keypath) return;
 
     if (!keypathValidate(keypath)) {
-      window.showWarningMessage(i18n.t('prompt.invalid_keypath'))
-      await NewKey(keypath)
-      return
+      window.showWarningMessage(i18n.t("prompt.invalid_keypath"));
+      await newKey(keypath);
+      return;
     }
 
-    keypath = CurrentFile.loader.rewriteKeys(keypath, 'write', { locale: Config.sourceLanguage })
+    const writeKeypath = CurrentFile.loader.rewriteKeys(keypath, "write", {
+      locale: Config.sourceLanguage,
+    });
 
-    const shouldOverride = await overrideConfirm(keypath, false, true)
+    const shouldOverride = await overrideConfirm(writeKeypath, false, true);
 
-    if (shouldOverride === 'retry') {
-      await NewKey(keypath)
-      return
+    if (shouldOverride === "retry") {
+      await newKey(keypath);
+      return;
     }
 
-    if (shouldOverride !== 'override')
-      return
+    if (shouldOverride !== "override") return;
 
-    const sourceLocale = Config.sourceLanguage
-    const value = await promptEdit(keypath, sourceLocale, '')
+    const sourceLocale = Config.sourceLanguage;
+    const value = await promptEdit(writeKeypath, sourceLocale, "");
 
-    if (value === undefined)
-      return
+    if (value === undefined) return;
 
     if (Config.keepFulfilled) {
       await CurrentFile.loader.write(
-        Global.allLocales.map(locale => ({
-          value: sourceLocale === locale ? value : '',
-          keypath,
-          filepath: undefined,
+        Global.allLocales.map((locale): PendingWrite => ({
+          value: sourceLocale === locale ? value : "",
+          keypath: writeKeypath,
           locale,
-        } as PendingWrite)),
+        })),
         false,
-      )
-    }
-    else {
+      );
+    } else {
       await CurrentFile.loader.write({
         value,
-        keypath,
-        filepath: undefined,
+        keypath: writeKeypath,
         locale: sourceLocale,
-      })
+      });
     }
-  }
-  catch (err: any) {
-    Log.error(err.toString())
+  } catch (err) {
+    Log.error(String(err));
   }
 }

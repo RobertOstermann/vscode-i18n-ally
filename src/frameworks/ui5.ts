@@ -1,29 +1,23 @@
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import type { LanguageId } from "@/utils/languageId";
 
-class UI5Framework extends Framework {
-  id = 'ui5'
-  display = 'SAP UI5'
+import { Framework } from "./base";
+
+export class UI5Framework extends Framework {
+  id = "ui5";
+  display = "SAP UI5";
 
   detection = {
-    packageJSON: [
-      '@ui5/cli',
-    ],
-  }
+    packageJSON: ["@ui5/cli"],
+  };
 
-  languageIds: LanguageId[] = [
-    'json',
-    'xml',
-    'javascript',
-    'typescript',
-  ]
+  languageIds: LanguageId[] = ["json", "xml", "javascript", "typescript"];
 
   // for visualize the regex, you can use https://regexper.com/
   usageMatchRegex = [
-    '\\{(i18n>{key})\\}',
-    'getResourceBundle\\(\\)\\.getText\\([\'"`]({key})[\'"`]',
-    '\\{\\{({key})\\}\\}',
-  ]
+    "\\{(i18n>{key})\\}",
+    "getResourceBundle\\(\\)\\.getText\\(['\"`]({key})['\"`]",
+    "\\{\\{({key})\\}\\}",
+  ];
 
   refactorTemplates(keypath: string) {
     return [
@@ -31,32 +25,24 @@ class UI5Framework extends Framework {
       `this.getResourceBundle().getText("${keypath}")`,
       `{{${keypath}}}`,
       keypath,
-    ]
+    ];
   }
 
   rewriteKeys(key: string) {
-    const regexI8n = /i18n>([\w\d\-.]*)/gm
-    const matches = regexI8n.exec(key)
-    if (matches && matches.length > 1)
-      key = matches[1]
-    return key
+    return /i18n>([\w\-.]*)/.exec(key)?.[1] ?? key;
   }
 
-  enabledParsers = ['properties']
+  enabledParsers = ["properties"];
 
   pathMatcher(): string {
-    return 'i18n_{locale}.properties'
+    return "i18n_{locale}.properties";
   }
 
   enableFeatures = {
     LinkedMessages: true,
-  }
+  };
 
-  preferredLocalePaths = [
-    'webapp/i18n',
-  ]
+  preferredLocalePaths = ["webapp/i18n"];
 
-  preferredKeystyle = 'flat' as const
+  preferredKeystyle = "flat" as const;
 }
-
-export default UI5Framework

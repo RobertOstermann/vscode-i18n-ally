@@ -1,34 +1,34 @@
-import { CommandOptions, getNodeOrRecord, getRecordFromNode } from './common'
-import { LocaleTreeItem } from '~/views'
-import { Log, promptEdit } from '~/utils'
-import { Config, CurrentFile, Telemetry, TelemetryKey } from '~/core'
+import { Config } from "@/core/config";
+import { CurrentFile } from "@/core/currentFile";
+import { Log } from "@/utils/log";
+import { promptEdit } from "@/utils/prompts";
+import { LocaleTreeItem } from "@/views/items/localeTreeItem";
 
-export async function EditKey(item?: LocaleTreeItem | CommandOptions) {
-  Telemetry.track(TelemetryKey.EditKey, { source: Telemetry.getActionSource(item) })
+import type { CommandOptions } from "./common";
+import { getNodeOrRecord, getRecordFromNode } from "./common";
 
-  let node = getNodeOrRecord(item)
+export async function editKey(item?: LocaleTreeItem | CommandOptions) {
+  let node = getNodeOrRecord(item);
 
-  if (!node)
-    return
+  if (!node) return;
 
-  if (node.type === 'node') {
-    let locale = Config.displayLanguage
+  if (node.type === "node") {
+    let locale = Config.displayLanguage;
     if (item instanceof LocaleTreeItem && item.displayLocale)
-      locale = item.displayLocale
+      locale = item.displayLocale;
 
-    const record = await getRecordFromNode(node, locale)
-    if (!record)
-      return
-    node = record
+    const record = await getRecordFromNode(node, locale);
+    if (!record) return;
+    node = record;
   }
 
-  let value = node.value
+  let value = node.value;
 
   if (Config.disablePathParsing && node.shadow && !node.value)
-    value = node.keypath
+    value = node.keypath;
 
   try {
-    const newvalue = await promptEdit(node.keypath, node.locale, value)
+    const newvalue = await promptEdit(node.keypath, node.locale, value);
 
     if (newvalue !== undefined && newvalue !== node.value) {
       await CurrentFile.loader.write({
@@ -37,10 +37,9 @@ export async function EditKey(item?: LocaleTreeItem | CommandOptions) {
         filepath: node.filepath,
         locale: node.locale,
         features: node.features,
-      })
+      });
     }
-  }
-  catch (err) {
-    Log.error(err.toString())
+  } catch (err) {
+    Log.error(String(err));
   }
 }

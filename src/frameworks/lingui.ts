@@ -1,44 +1,32 @@
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import type { LanguageId } from "@/utils/languageId";
 
-class LinguiFramework extends Framework {
-  id= 'lingui'
-  display= 'Lingui'
+import { Framework } from "./base";
 
-  detection= {
-    packageJSON: [
-      '@lingui/core',
-    ],
-  }
+export class LinguiFramework extends Framework {
+  id = "lingui";
+  display = "Lingui";
 
-  enabledParsers = [
-    'po',
-  ]
+  detection = {
+    packageJSON: ["@lingui/core"],
+  };
+
+  enabledParsers = ["po"];
 
   languageIds: LanguageId[] = [
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-  ]
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+  ];
 
   // for visualize the regex, you can use https://regexper.com/
-  usageMatchRegex = [
-    '\\bt`({key})`',
-    '<Trans>[\\s]*({key})[\\s]*<\\/Trans>',
-  ]
+  usageMatchRegex = ["\\bt`({key})`", "<Trans>[\\s]*({key})[\\s]*<\\/Trans>"];
 
   refactorTemplates(keypath: string) {
-    return [
-      `t\`${keypath}\``,
-      `<Trans>${keypath}</Trans>`,
-      keypath,
-    ]
+    return [`t\`${keypath}\``, `<Trans>${keypath}</Trans>`, keypath];
   }
 
   pathMatcher() {
-    return '{locale}/messages.po'
+    return "{locale}/messages.po";
   }
 }
-
-export default LinguiFramework

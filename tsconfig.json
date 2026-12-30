@@ -1,28 +1,46 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
-    "target": "es2019",
-    "lib": ["ESNext", "ESNext.AsyncIterable", "ESNext.Array"],
-    "module": "esnext",
-    "outDir": "dist",
-    "sourceMap": true,
+    "target": "es2023",
+    // The tree items rely on it: a field set in a base class must go through the
+    // accessor of the subclass (`collapsibleState`) instead of replacing it
+    "useDefineForClassFields": false,
+    "module": "preserve",
+    "lib": ["ES2023"],
+
+    /* Bundler mode (esbuild) */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": false,
+    "noEmit": true,
+
+    /* Linting */
     "strict": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "declaration": true,
-    "moduleResolution": "node",
+    "allowJs": false,
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
-    "noUnusedLocals": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": ["node", "vscode"],
+
+    /* Project Setup */
     "paths": {
-      "~/*": ["src/*"]
-    }
+      "@/*": ["./src/*"],
+      "~/*": ["./test/*"]
+    },
+
+    "plugins": [
+      /* Sort autocomplete suggestions */
+      {
+        "name": "ts-plugin-sort-import-suggestions",
+        "moveUpPatterns": ["@/", "\\.{1,2}/"], // Move local imports up
+        "moveDownPatterns": [] // Move less used imports down
+      }
+    ],
+    /* Type safety */
+    "noUncheckedIndexedAccess": true
   },
-  "include": [
-    "./src/**/*.ts",
-    "./package.nls.*.json"
-  ],
-  "exclude": [
-    "./test/fixtures/**/*"
-  ]
+  "include": ["src", "scripts", "config", "test/**/*.ts", "vitest.config.ts"],
+  "exclude": ["node_modules", "dist", ".claude", "webview", "test/fixtures"]
 }

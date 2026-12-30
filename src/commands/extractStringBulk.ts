@@ -1,117 +1,130 @@
-import { commands, TextDocument, Uri, window, workspace } from 'vscode'
-import { notNullish } from '@antfu/utils'
-import fs from 'fs-extra'
-import { DetectHardStrings } from './detectHardStrings'
-import { ExtensionModule } from '~/modules'
-import { Commands } from '~/commands'
-import { extractHardStrings, generateKeyFromText } from '~/core/Extract'
-import { Config, Global } from '~/core'
-import { parseHardString } from '~/extraction/parseHardString'
-import { DetectionResultToExtraction } from '~/editor/extract'
-import { Log } from '~/utils'
-import { gitignoredGlob } from '~/utils/glob'
-import { ActionSource, Telemetry, TelemetryKey } from '~/core/Telemetry'
+import fs from "fs";
+import type { TextDocument } from "vscode";
+import { commands, Uri, window, workspace } from "vscode";
 
-export async function BatchHardStringExtraction(...args: any[]) {
-  const documents: (TextDocument | undefined)[] = []
-  let actionSource: ActionSource
+import { Config } from "@/core/config";
+import { extractHardStrings, generateKeyFromText } from "@/core/extract";
+import { Global } from "@/core/global";
+import { detectHardStrings } from "@/core/hardStrings";
+import { detectionResultToExtraction } from "@/editor/extract";
+import { parseHardString } from "@/extraction/parseHardString";
+import type { ExtensionModule } from "@/modules";
+import { gitignoredGlob } from "@/utils/glob";
+import { Log } from "@/utils/log";
+import { notEmpty } from "@/utils/utils";
+
+import { Commands } from "./commands";
+
+export async function batchHardStringExtraction(...args: any[]) {
+  const documents: (TextDocument | undefined)[] = [];
 
   // call from file explorer context
   if (args.length >= 2 && Array.isArray(args[1])) {
-    actionSource = ActionSource.ContextMenu
-    const map = new Map<string, Uri>()
+    const map = new Map<string, Uri>();
 
     for (const uri of args[1]) {
       // folder, scan glob
       if (fs.lstatSync(uri.fsPath).isDirectory()) {
-        const files = await gitignoredGlob('**/*.*', uri.fsPath)
+        const files = await gitignoredGlob("**/*.*", uri.fsPath);
 
         files.forEach((f) => {
-          if (!map.has(f))
-            map.set(f, Uri.file(f))
-        })
+          if (!map.has(f)) map.set(f, Uri.file(f));
+        });
       }
       // file, append to the map
       else {
-        map.set(uri.fsPath, uri)
+        map.set(uri.fsPath, uri);
       }
     }
 
-    const files = [...map.values()]
+    const files = [...map.values()];
 
     documents.push(
-      ...await Promise.all(files.map(i => workspace.openTextDocument(i))),
-    )
+      ...(await Promise.all(files.map((i) => workspace.openTextDocument(i)))),
+    );
   }
-  // call from command pattale
+  // call from command palette
   else {
-    actionSource = ActionSource.CommandPattele
-    documents.push(window.activeTextEditor?.document)
+    documents.push(window.activeTextEditor?.document);
   }
 
-  Telemetry.track(TelemetryKey.ExtractStringBulk, { source: actionSource, files: documents.length })
-
-  Log.info('📤 Bulk extracting')
-  Log.info(documents.map(i => `  ${i?.uri.fsPath}`).join('\n'))
+  Log.info("📤 Bulk extracting");
+  Log.info(documents.map((i) => `  ${i?.uri.fsPath}`).join("\n"));
 
   for (const document of documents) {
-    if (!document)
-      continue
+    if (!document) continue;
 
     try {
-      const result = await DetectHardStrings(document, false)
-      Log.info(`📤 Extracting [${result?.length || 0}] ${document.uri.fsPath}`)
-      if (!result)
-        continue
+      const result = await detectHardStrings(document, false);
+      Log.info(`📤 Extracting [${result?.length || 0}] ${document.uri.fsPath}`);
+      if (!result) continue;
 
-      const usedKeys: string[] = []
+      const usedKeys: string[] = [];
 
       await extractHardStrings(
         document,
-        result.map((i) => {
-          const options = DetectionResultToExtraction(i, document)
+        result
+          .map((i) => {
+            const options = detectionResultToExtraction(i, document);
 
-          if (options.rawText && !options.text) {
-            const result = parseHardString(options.rawText, options.document.languageId, options.isDynamic)
-            options.text = result?.text || ''
-            options.args = result?.args
-          }
+            if (options.rawText && !options.text) {
+              const result = parseHardString(
+                options.rawText,
+                options.document.languageId,
+                options.isDynamic,
+              );
+              options.text = result?.text || "";
+              options.args = result?.args;
+            }
 
-          const { rawText, text, range, args } = options
-          const filepath = document.uri.fsPath
-          const keypath = generateKeyFromText(rawText || text, filepath, true, usedKeys)
-          const templates = Global.interpretRefactorTemplates(keypath, args, document, i).filter(Boolean)
+            const { rawText, text, range, args } = options;
+            const filepath = document.uri.fsPath;
+            const keypath = generateKeyFromText(
+              rawText || text,
+              filepath,
+              true,
+              usedKeys,
+            );
+            const templates = Global.interpretRefactorTemplates(
+              keypath,
+              args,
+              document,
+              i,
+            ).filter(Boolean);
 
-          if (!templates.length) {
-            Log.warn(`No refactor template found for "${keypath}" in "${filepath}"`)
-            return undefined
-          }
+            const [replaceTo] = templates;
+            if (!replaceTo) {
+              Log.warn(
+                `No refactor template found for "${keypath}" in "${filepath}"`,
+              );
+              return undefined;
+            }
 
-          usedKeys.push(keypath)
+            usedKeys.push(keypath);
 
-          return {
-            range,
-            replaceTo: templates[0],
-            keypath,
-            message: text,
-            locale: Config.displayLanguage,
-          }
-        })
-          .filter(notNullish),
+            return {
+              range,
+              replaceTo,
+              keypath,
+              message: text,
+              locale: Config.displayLanguage,
+            };
+          })
+          .filter(notEmpty),
         true,
-      )
-    }
-    catch (e) {
-      Log.error(`Failed to extract ${document.fileName}`)
-      Log.error(e, false)
+      );
+    } catch (e) {
+      Log.error(`Failed to extract ${document.fileName}`);
+      Log.error(e, false);
     }
   }
 }
 
-const m: ExtensionModule = () => {
+export const extractStringBulkModule: ExtensionModule = () => {
   return [
-    commands.registerCommand(Commands.extract_hard_strings_batch, BatchHardStringExtraction),
-  ]
-}
-
-export default m
+    commands.registerCommand(
+      Commands.extract_hard_strings_batch,
+      batchHardStringExtraction,
+    ),
+  ];
+};

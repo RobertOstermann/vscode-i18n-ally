@@ -1,0 +1,58 @@
+name: 🚧 Code Quality
+
+permissions:
+  checks: write
+  contents: read
+  pull-requests: write
+
+on: pull_request
+
+jobs:
+  checks:
+    name: Code Checks
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout
+      - uses: actions/checkout@v7
+
+      # Setup
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # Frontend
+      - name: TypeScript Check
+        run: npm run ts:check
+
+      - name: ESLint Check
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Translations Check
+        run: npm run validate:translations
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit
+        run: npm run audit
+        env:
+          IGNORED_VULNERABILITIES: ""
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout
+      - uses: actions/checkout@v7
+
+      # Setup
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: E2E Tests
+        run: xvfb-run -a npm run test:e2e
+
+      - name: Fixture Tests
+        run: xvfb-run -a npm run test:fixtures

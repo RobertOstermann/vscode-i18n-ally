@@ -181,7 +181,7 @@
   "prompt.show_error_log": "Mostrar los registros",
   "prompt.star_on_github": "Estrella en Github",
   "prompt.support": "i18n Ally es ofrecido para todo el mundo gratuitamente. Si lo encuentra útil, por favor considere apoyarlo. ¡Gracias! ❤",
-  "prompt.translate_cancelled_multiple": "Traducción de claves cancelada.",
+  "prompt.translate_cancelled_multiple": "Traducción de {0} claves cancelada.",
   "prompt.translate_done_multiple": "{0} claves traducidas.",
   "prompt.translate_done_single": "La traducción de \"{0}\" ha terminado.",
   "prompt.translate_edit_translated": "Editar el resultado",

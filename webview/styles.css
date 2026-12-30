@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@source "./**/*.tsx";
+
+/*
+ * The shadcn design tokens, taken from the VS Code theme, so the editor
+ * matches the theme the user picked (light, dark, or high contrast).
+ */
+:root {
+  --background: var(--vscode-editor-background);
+  --foreground: var(--vscode-editor-foreground);
+  --card: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 4%,
+    var(--vscode-editor-background)
+  );
+  --card-foreground: var(--vscode-editor-foreground);
+  --muted: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 10%,
+    var(--vscode-editor-background)
+  );
+  --muted-foreground: var(--vscode-descriptionForeground);
+  --border: var(
+    --vscode-widget-border,
+    color-mix(in srgb, var(--vscode-editor-foreground) 15%, transparent)
+  );
+  --primary: var(--vscode-button-background);
+  --primary-foreground: var(--vscode-button-foreground);
+  --secondary: var(--vscode-button-secondaryBackground);
+  --secondary-foreground: var(--vscode-button-secondaryForeground);
+  --popover: var(--vscode-editorWidget-background, var(--background));
+  --popover-foreground: var(
+    --vscode-editorWidget-foreground,
+    var(--foreground)
+  );
+  --accent: var(--vscode-list-hoverBackground);
+  --accent-foreground: var(--vscode-list-hoverForeground, var(--foreground));
+  --ring: var(--vscode-focusBorder);
+  --radius: 0.5rem;
+
+  /* Reviews, the same colors as in the text editor */
+  --approve: #768741;
+  --request-change: #d8583e;
+  --comment: #efc73d;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-approve: var(--approve);
+  --color-request-change: var(--request-change);
+  --color-comment: var(--comment);
+  --font-mono: var(--vscode-editor-font-family);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size, 13px);
+    padding: 0;
+  }
+  button {
+    cursor: pointer;
+  }
+  /* Scrollbars in the colors of the theme */
+  body.vscode-dark {
+    color-scheme: dark;
+  }
+  body.vscode-light {
+    color-scheme: light;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--vscode-scrollbarSlider-background);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--vscode-scrollbarSlider-hoverBackground);
+  }
+}

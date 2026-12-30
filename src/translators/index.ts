@@ -1,35 +1,28 @@
-import TranslateEngine, { TranslateOptions } from './engines/base'
-import GoogleTranslateEngine from './engines/google'
-import GoogleTranslateCnEngine from './engines/google-cn'
-import DeepLTranslateEngine from './engines/deepl'
-import LibreTranslateEngine from './engines/libretranslate'
-import BaiduTranslate from './engines/baidu'
-import OpenAITranslateEngine from './engines/openai'
+import { BaiduTranslate } from "@/translators/engines/baidu";
+import type {
+  TranslateEngine,
+  TranslateOptions,
+} from "@/translators/engines/base";
+import { DeepL } from "@/translators/engines/deepl";
+import { GoogleTranslate } from "@/translators/engines/google";
+import { GoogleTranslateCN } from "@/translators/engines/googleCn";
+import { LibreTranslate } from "@/translators/engines/libretranslate";
+import { OpenAITranslate } from "@/translators/engines/openAi";
 
 export class Translator {
-  engines: Record<string, TranslateEngine> ={
-    'google': new GoogleTranslateEngine(),
-    'google-cn': new GoogleTranslateCnEngine(),
-    'deepl': new DeepLTranslateEngine(),
-    'libretranslate': new LibreTranslateEngine(),
-    'baidu': new BaiduTranslate(),
-    'openai': new OpenAITranslateEngine(),
-  }
+  engines: Record<string, TranslateEngine> = {
+    google: new GoogleTranslate(),
+    "google-cn": new GoogleTranslateCN(),
+    deepl: new DeepL(),
+    libretranslate: new LibreTranslate(),
+    baidu: new BaiduTranslate(),
+    openai: new OpenAITranslate(),
+  };
 
   async translate(options: TranslateOptions & { engine: string }) {
-    const engine = this.engines[options.engine]
-    return await engine.translate(options)
+    const engine = this.engines[options.engine];
+    if (!engine)
+      throw new Error(`Unknown translation engine "${options.engine}"`);
+    return await engine.translate(options);
   }
 }
-
-export {
-  TranslateEngine,
-  GoogleTranslateEngine,
-  GoogleTranslateCnEngine,
-  DeepLTranslateEngine,
-  LibreTranslateEngine,
-  BaiduTranslate,
-  OpenAITranslateEngine,
-}
-
-export * from './engines/base'

@@ -2,6 +2,43 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.0.0] - 2026-12-30
+
+This version rebuilds the extension on current tools. Settings, commands and files keep working as they did.
+
+### Changed
+
+- Requires VS Code 1.90 or newer.
+- The help and feedback links open this repository instead of the one of the original extension.
+- The editor has a new look that follows the theme of VS Code, including high contrast themes.
+- The extension is a much smaller download, and all packages are up to date.
+- Generated keys use better pinyin for some Chinese words (`重庆` becomes `chong-qing`).
+
+### Removed
+
+- Telemetry. The extension no longer sends usage data.
+
+### Fixed
+
+- JSON locale files that contain arrays now have annotations and Go to Definition. Before, a single array broke both for the whole file.
+- `.js` and `.ts` locale files load in projects that use TypeScript 6.
+- Applying several translation candidates at once applies all of them, instead of stopping at the first key without one.
+- Translating many keys no longer loses some of the results.
+- Toggling the visibility of a locale works again.
+- The editor highlights the key that is open in its list of keys, and no longer jumps to a wrong position in the file.
+- The settings button of the editor opens the settings of this extension.
+- Avatars in reviews show again.
+- Reviews without a message no longer show "undefined".
+- The keys of `next-intl` with `.rich`, `.markup` and `.raw` are found, and only those. `next-intl` and `next-international` use their preferred key style.
+- Chrome extension messages: the suffix `.message` is removed correctly from keys.
+- The options in `i18n-ally.extract.parsers.babel` also apply to JavaScript, TypeScript, JSX and Svelte files.
+- The progress view works for projects without any keys.
+- Renaming a key no longer fails when no locale files are loaded.
+- Keys that contain `~` or `/` are found in JSON files.
+- An unknown tag system or translation engine in the settings no longer breaks the extension.
+- The folder of the reviews file is created when it does not exist.
+- Mistakes in the Spanish, Hungarian, Thai and Turkish translations.
+
 ## [2.19.0]
 
 - Adds the `i18n-ally.usage.detectKeyLiterals` setting, which treats plain string literals that match an existing key as key usages, so keys stored in variables, props or maps are still found.

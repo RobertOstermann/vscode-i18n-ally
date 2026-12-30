@@ -1,9 +1,11 @@
 {
-  "publisher": "RobertOstermann",
   "name": "i18n-ally-ostermann",
-  "version": "2.19.0",
   "displayName": "i18n Ally Ostermann",
+  "version": "3.0.0",
   "description": "🌍 All in one i18n extension for VS Code",
+  "categories": [
+    "Other"
+  ],
   "keywords": [
     "vue",
     "vue-i18n",
@@ -11,166 +13,41 @@
     "i18n",
     "i18next"
   ],
+  "homepage": "https://github.com/RobertOstermann/vscode-i18n-ally",
+  "bugs": {
+    "url": "https://github.com/RobertOstermann/vscode-i18n-ally/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lokalise/i18n-ally"
+    "url": "https://github.com/RobertOstermann/vscode-i18n-ally"
   },
-  "main": "./dist/extension",
+  "license": "MIT",
+  "author": {
+    "name": "Robert Ostermann",
+    "url": "https://github.com/RobertOstermann"
+  },
+  "publisher": "RobertOstermann",
+  "type": "module",
+  "main": "./dist/extension.cjs",
   "scripts": {
-    "release": "nr release:patch",
-    "release:minor": "standard-version --release-as minor && git push --follow-tags",
-    "release:patch": "standard-version --release-as patch && git push --follow-tags",
-    "gh:release": "conventional-github-releaser -p angular",
-    "build": "rimraf dist && nr i18n:build && nr main:build && nr editor:build && esno scripts/post-build.ts",
-    "vscode:prepublish": "npm run build",
-    "dev": "run-p *:dev",
-    "main:build": "cross-env I18N_ALLY_ENV=production webpack --mode development",
-    "main:dev": "cross-env I18N_ALLY_ENV=development webpack --mode development --watch --info-verbosity verbose",
-    "editor:build": "parcel build src/webview/src/index.html --out-dir dist/editor --no-minify",
-    "editor:dev": "nodemon -w src/webview/src -e js,ts,vue,html --exec \"nr editor:build\"",
-    "i18n:build": "esno scripts/build-i18n.ts",
-    "i18n:dev": "nodemon -w ./locales -e json --exec \"nr i18n:build\"",
-    "flags:build": "esno scripts/build-flags.ts",
-    "lint": "eslint --ext .ts,.js,.vue .",
-    "lint:fix": "nr lint -- --fix",
-    "test": "nr test:unit",
-    "test:e2e": "rimraf test/e2e-out && tsc -p test/e2e && cross-env I18N_ALLY_ENV=test node ./test/e2e-out/index.js",
-    "test:e2e:update": "cross-env CHAI_JEST_SNAPSHOT_UPDATE_ALL=true yarn test:e2e",
-    "test:e2e:dev": "rimraf test/e2e-out && tsc -p test/e2e --watch",
-    "test:fixture": "rimraf test/fixture-scripts-out && tsc -p test/fixture-scripts && cross-env I18N_ALLY_ENV=test node ./test/fixture-scripts-out/index.js",
-    "test:unit": "cross-env I18N_ALLY_ENV=test ts-mocha -p test/unit/tsconfig.json --file test/unit/setup.ts test/unit/**/*.test.ts test/unit/**/**/*.test.ts",
-    "test:update": "cross-env CHAI_JEST_SNAPSHOT_UPDATE_ALL=true nr test:unit"
+    "audit": "tsx scripts/npm-audit-checks.ts",
+    "build": "node scripts/build.ts",
+    "checks": "ostermann-scripts checks",
+    "codegen:flags": "node scripts/codegen/generate-flags.ts",
+    "codegen:translations": "node scripts/codegen/generate-translations.ts",
+    "fix": "eslint --fix",
+    "preinstall": "npx only-allow npm && node scripts/node-version-checks.ts",
+    "lint": "eslint",
+    "setup": "node scripts/setup.ts",
+    "test": "vitest run",
+    "test:e2e": "tsx test/e2e/run.ts",
+    "test:fixtures": "tsx test/fixtureScripts/run.ts",
+    "test:watch": "vitest",
+    "ts:check": "node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit && node node_modules/typescript-7/bin/tsc --skipLibCheck --noEmit -p webview",
+    "validate:translations": "node scripts/codegen/validate-translations.ts",
+    "vscode:prepublish": "npm run build -- --minify",
+    "watch": "npm run build -- --watch"
   },
-  "dependencies": {
-    "@amplitude/analytics-node": "^1.3.3",
-    "@babel/parser": "^7.15.3",
-    "@babel/traverse": "^7.23.2",
-    "bcp-47-normalize": "^2.0.1",
-    "change-case": "^4.1.2",
-    "consolidate": "^0.16.0",
-    "esm": "^3.2.25",
-    "fast-glob": "^3.2.7",
-    "fluent-vue-cli": "^3.0.4",
-    "glob-gitignore": "^1.0.14",
-    "htmlparser2": "^6.1.0",
-    "iconv-lite": "^0.6.3",
-    "ini": "^2.0.0",
-    "js-yaml": "^4.1.0",
-    "json-source-map": "^0.6.1",
-    "json-stable-stringify": "^1.0.1",
-    "json5": "^2.2.0",
-    "limax": "^2.1.0",
-    "lodash": "^4.17.21",
-    "micromatch": "^4.0.4",
-    "nanoid": "^3.1.25",
-    "parse-gitignore": "^1.0.1",
-    "pofile": "^1.1.1",
-    "properties": "^1.2.1",
-    "qs": "^6.10.3",
-    "semver": "^7.5.2",
-    "string-similarity": "^4.0.4",
-    "ts-node": "^9.1.1",
-    "typescript": "^4.3.5",
-    "vue-i18n-locale-message": "^1.8.0",
-    "vue-template-compiler": "^2.6.14",
-    "vue-template-es2015-compiler": "^1.9.1",
-    "yaml": "^1.10.2"
-  },
-  "devDependencies": {
-    "@antfu/eslint-config": "^0.7.0",
-    "@antfu/ni": "^0.7.0",
-    "@antfu/utils": "^0.2.4",
-    "@babel/types": "^7.15.0",
-    "@types/chai": "^4.2.21",
-    "@types/chai-jest-snapshot": "^1.3.6",
-    "@types/diff": "^5.0.1",
-    "@types/fs-extra": "^9.0.12",
-    "@types/gettext-parser": "^4.0.1",
-    "@types/ini": "^1.3.30",
-    "@types/js-yaml": "^4.0.3",
-    "@types/json-stable-stringify": "^1.0.33",
-    "@types/json5": "^2.2.0",
-    "@types/lodash": "^4.14.172",
-    "@types/micromatch": "^4.0.2",
-    "@types/mocha": "^8.2.3",
-    "@types/node": "^15.14.9",
-    "@types/qs": "^6.9.7",
-    "@types/semver": "^7.3.8",
-    "@types/string-similarity": "^4.0.0",
-    "@types/uuid": "^8.3.1",
-    "@types/vscode": "^1.77.0",
-    "@types/webpack": "^4.41.26",
-    "@vscode/test-electron": "^2.3.0",
-    "axios": "^0.21.1",
-    "blueimp-md5": "^2.18.0",
-    "chai": "^4.3.4",
-    "chai-jest-snapshot": "^2.0.0",
-    "chalk": "^4.1.2",
-    "conventional-github-releaser": "^3.1.5",
-    "cross-env": "^7.0.3",
-    "diff": "^5.0.0",
-    "eslint": "^7.32.0",
-    "esno": "^0.9.1",
-    "fs-extra": "^10.0.0",
-    "mocha": "^8.4.0",
-    "nodemon": "^2.0.12",
-    "npm-run-all": "^4.1.5",
-    "parcel-bundler": "^1.12.5",
-    "parcel-plugin-inliner": "^1.0.16",
-    "php-array-parser": "^1.0.1",
-    "php-parser": "^3.0.3",
-    "pug": "^3.0.3",
-    "rimraf": "^3.0.2",
-    "standard-version": "^9.3.1",
-    "stylus": "^0.54.8",
-    "ts-loader": "^8.1.0",
-    "ts-mocha": "^8.0.0",
-    "tsconfig-paths-webpack-plugin": "^3.5.1",
-    "unplugin": "^0.0.5",
-    "uuid": "^8.3.2",
-    "vsce": "^1.96.1",
-    "vue": "^2.6.14",
-    "vue-i18n": "^8.22.4",
-    "vue-material-design-icons": "^4.12.1",
-    "vuex": "^3.6.2",
-    "webpack": "^4.47.0",
-    "webpack-cli": "^3.3.12",
-    "webpack-filter-warnings-plugin": "^1.2.1"
-  },
-  "engines": {
-    "vscode": "^1.77.3"
-  },
-  "categories": [
-    "Other"
-  ],
-  "activationEvents": [
-    "workspaceContains:package.json",
-    "workspaceContains:pubspec.yaml",
-    "workspaceContains:composer.json",
-    "workspaceContains:Gemfile",
-    "workspaceContains:.vscode/i18n-ally-custom-framework.yml",
-    "workspaceContains:.vscode/i18n-ally-reviews.yml",
-    "workspaceContains:*.vue",
-    "onWebviewPanel:i18n-ally-editor",
-    "onLanguage:vue",
-    "onLanguage:html",
-    "onLanguage:pug",
-    "onLanguage:javascript",
-    "onLanguage:javascriptreact",
-    "onLanguage:typescript",
-    "onLanguage:typescriptreact",
-    "onLanguage:json",
-    "onLanguage:yaml",
-    "onLanguage:json5",
-    "onLanguage:dart",
-    "onLanguage:php",
-    "onLanguage:handlebars",
-    "onLanguage:ini",
-    "onLanguage:svelte"
-  ],
-  "icon": "res/logo.png",
-  "homepage": "https://github.com/lokalise/i18n-ally",
-  "bugs": "https://github.com/lokalise/i18n-ally/issues",
   "contributes": {
     "commands": [
       {
@@ -400,316 +277,6 @@
         "title": "%command.extract.enable-auto-detect%"
       }
     ],
-    "menus": {
-      "commandPalette": [
-        {
-          "command": "i18n-ally.set-display-language",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.set-source-language",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.copy-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.edit-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.delete-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.rename-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.translate-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.open-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.open-url",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.locale-visibility-hide",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.locale-visibility-show",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.mark-key-as-in-use",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.comment",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.approve",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.request-change",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.resolve-thread",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.resolve",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.apply-translation",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.review.apply-suggestion",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.open-in-editor",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.edit-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.duplicate-key",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.go-to-range",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.extract-disable-auto-detect",
-          "when": "false"
-        },
-        {
-          "command": "i18n-ally.extract-enable-auto-detect",
-          "when": "false"
-        }
-      ],
-      "view/item/context": [
-        {
-          "command": "i18n-ally.open-in-editor",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /open-in-editor/",
-          "group": "inline@1"
-        },
-        {
-          "command": "i18n-ally.open-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /openable/",
-          "group": "inline@2"
-        },
-        {
-          "command": "i18n-ally.copy-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/",
-          "group": "inline@3"
-        },
-        {
-          "command": "i18n-ally.translate-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /translatable/",
-          "group": "inline@4"
-        },
-        {
-          "command": "i18n-ally.edit-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /editable/",
-          "group": "inline@5"
-        },
-        {
-          "command": "i18n-ally.fulfill-keys",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /fulfillable/",
-          "group": "inline@3"
-        },
-        {
-          "command": "i18n-ally.review.apply-translation",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /translation-candidate/",
-          "group": "inline@1"
-        },
-        {
-          "command": "i18n-ally.set-display-language",
-          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /notdisply/"
-        },
-        {
-          "command": "i18n-ally.set-source-language",
-          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /notsource/"
-        },
-        {
-          "command": "i18n-ally.rename-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/ && viewItem =~ /writable/",
-          "group": "i18nally@1"
-        },
-        {
-          "command": "i18n-ally.duplicate-key",
-          "when": "view =~ /i18n-ally-locales-tree/ && viewItem =~ /node/ && viewItem =~ /writable/",
-          "group": "i18nally@2"
-        },
-        {
-          "command": "i18n-ally.delete-key",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/ && viewItem =~ /writable/",
-          "group": "i18nally@3"
-        },
-        {
-          "command": "i18n-ally.locale-visibility-show",
-          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /show/",
-          "group": "inline@4"
-        },
-        {
-          "command": "i18n-ally.locale-visibility-hide",
-          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /hide/",
-          "group": "inline@4"
-        },
-        {
-          "command": "i18n-ally.delete-key",
-          "when": "view =~ /i18n-ally-locales-usage/ && viewItem =~ /usage_idle/",
-          "group": "i18nally@1"
-        },
-        {
-          "command": "i18n-ally.mark-key-as-in-use",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /key_idle/",
-          "group": "i18nally@1"
-        },
-        {
-          "command": "i18n-ally.open-docs-hard-string",
-          "when": "viewItem =~ /i18n-ally-hard-string-root/",
-          "group": "inline@1"
-        },
-        {
-          "command": "i18n-ally.extract-text",
-          "when": "viewItem =~ /i18n-ally-hard-string-item/",
-          "group": "inline@1"
-        },
-        {
-          "command": "i18n-ally.extract-hard-strings-batch",
-          "when": "viewItem =~ /i18n-ally-hard-string-root/",
-          "group": "i18nally@1"
-        },
-        {
-          "command": "i18n-ally.extract-disable-auto-detect",
-          "when": "viewItem =~ /i18n-ally-hard-string-root/ && i18n-ally.extract.autoDetect == true",
-          "group": "i18nally@2"
-        },
-        {
-          "command": "i18n-ally.extract-enable-auto-detect",
-          "when": "viewItem =~ /i18n-ally-hard-string-root/ && i18n-ally.extract.autoDetect == false",
-          "group": "i18nally@2"
-        }
-      ],
-      "view/title": [
-        {
-          "command": "i18n-ally.refresh-usage",
-          "group": "navigation",
-          "when": "view =~ /i18n-ally-locales-usage/"
-        },
-        {
-          "command": "i18n-ally.new-key",
-          "group": "navigation",
-          "when": "view =~ /i18n-ally-locales-tree/"
-        }
-      ],
-      "explorer/context": [
-        {
-          "command": "i18n-ally.extract-hard-strings-batch",
-          "group": "1_i18nally@1",
-          "when": "i18n-ally.contextMenu.disabled != true"
-        }
-      ],
-      "comments/commentThread/title": [
-        {
-          "command": "i18n-ally.review.resolve-thread",
-          "group": "navigation",
-          "when": "commentController == i18n-ally-review && !commentThreadIsEmpty"
-        }
-      ],
-      "comments/commentThread/context": [
-        {
-          "command": "i18n-ally.review.approve",
-          "group": "inline@1",
-          "when": "commentController == i18n-ally-review"
-        },
-        {
-          "command": "i18n-ally.review.request-change",
-          "group": "inline@2",
-          "when": "commentController == i18n-ally-review"
-        },
-        {
-          "command": "i18n-ally.review.comment",
-          "group": "inline@3",
-          "when": "commentController == i18n-ally-review"
-        }
-      ],
-      "comments/comment/title": [
-        {
-          "command": "i18n-ally.review.edit",
-          "group": "group@1",
-          "when": "commentController == i18n-ally-review && viewItem =~ /self/"
-        },
-        {
-          "command": "i18n-ally.review.resolve",
-          "group": "group@2",
-          "when": "commentController == i18n-ally-review"
-        }
-      ],
-      "comments/comment/context": []
-    },
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "i18n-ally",
-          "title": "%extname%",
-          "icon": "./res/logo-view-container.svg"
-        }
-      ]
-    },
-    "views": {
-      "explorer": [
-        {
-          "id": "i18n-ally-locales-file-explorer",
-          "name": "%view.i18n_keys%",
-          "when": "i18n-ally-enabled"
-        }
-      ],
-      "i18n-ally": [
-        {
-          "id": "i18n-ally-locales-sidebar-file",
-          "name": "%view.current_file%",
-          "when": "i18n-ally-enabled"
-        },
-        {
-          "id": "i18n-ally-locales-progress",
-          "name": "%view.progress%",
-          "when": "i18n-ally-enabled"
-        },
-        {
-          "id": "i18n-ally-locales-tree",
-          "name": "%view.tree%",
-          "when": "i18n-ally-enabled"
-        },
-        {
-          "id": "i18n-ally-locales-usage",
-          "name": "%view.usage%",
-          "when": "i18n-ally-enabled"
-        },
-        {
-          "id": "i18n-ally-help-feedback",
-          "name": "%view.help_feedback%",
-          "when": "i18n-ally-enabled"
-        }
-      ]
-    },
     "configuration": {
       "type": "object",
       "title": "%extname%",
@@ -1259,12 +826,12 @@
         "i18n-ally.extract.parsers.html": {
           "type": "object",
           "default": {},
-          "description": "Parser options for extracting HTML, see https://github.com/lokalise/i18n-ally/blob/master/src/extraction/parsers/options.ts"
+          "description": "Parser options for extracting HTML, see https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/src/extraction/parsers/options.ts"
         },
         "i18n-ally.extract.parsers.babel": {
           "type": "object",
           "default": {},
-          "description": "Parser options for extracting JS/TS/JSX/TSX, see https://github.com/lokalise/i18n-ally/blob/master/src/extraction/parsers/options.ts"
+          "description": "Parser options for extracting JS/TS/JSX/TSX, see https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/src/extraction/parsers/options.ts"
         },
         "i18n-ally.extract.autoDetect": {
           "type": "boolean",
@@ -1356,39 +923,409 @@
           "deprecationMessage": "%config.deprecated%"
         }
       }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "i18n-ally.set-display-language",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.set-source-language",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.copy-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.edit-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.delete-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.rename-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.translate-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.open-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.open-url",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.locale-visibility-hide",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.locale-visibility-show",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.mark-key-as-in-use",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.comment",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.approve",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.request-change",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.resolve-thread",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.resolve",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.apply-translation",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.review.apply-suggestion",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.open-in-editor",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.edit-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.duplicate-key",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.go-to-range",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.extract-disable-auto-detect",
+          "when": "false"
+        },
+        {
+          "command": "i18n-ally.extract-enable-auto-detect",
+          "when": "false"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "i18n-ally.open-in-editor",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /open-in-editor/",
+          "group": "inline@1"
+        },
+        {
+          "command": "i18n-ally.open-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /openable/",
+          "group": "inline@2"
+        },
+        {
+          "command": "i18n-ally.copy-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/",
+          "group": "inline@3"
+        },
+        {
+          "command": "i18n-ally.translate-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /translatable/",
+          "group": "inline@4"
+        },
+        {
+          "command": "i18n-ally.edit-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /editable/",
+          "group": "inline@5"
+        },
+        {
+          "command": "i18n-ally.fulfill-keys",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /fulfillable/",
+          "group": "inline@3"
+        },
+        {
+          "command": "i18n-ally.review.apply-translation",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /translation-candidate/",
+          "group": "inline@1"
+        },
+        {
+          "command": "i18n-ally.set-display-language",
+          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /notdisply/"
+        },
+        {
+          "command": "i18n-ally.set-source-language",
+          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /notsource/"
+        },
+        {
+          "command": "i18n-ally.rename-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/ && viewItem =~ /writable/",
+          "group": "i18nally@1"
+        },
+        {
+          "command": "i18n-ally.duplicate-key",
+          "when": "view =~ /i18n-ally-locales-tree/ && viewItem =~ /node/ && viewItem =~ /writable/",
+          "group": "i18nally@2"
+        },
+        {
+          "command": "i18n-ally.delete-key",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /node/ && viewItem =~ /writable/",
+          "group": "i18nally@3"
+        },
+        {
+          "command": "i18n-ally.locale-visibility-show",
+          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /show/",
+          "group": "inline@4"
+        },
+        {
+          "command": "i18n-ally.locale-visibility-hide",
+          "when": "view =~ /i18n-ally-locales-progress/ && viewItem =~ /hide/",
+          "group": "inline@4"
+        },
+        {
+          "command": "i18n-ally.delete-key",
+          "when": "view =~ /i18n-ally-locales-usage/ && viewItem =~ /usage_idle/",
+          "group": "i18nally@1"
+        },
+        {
+          "command": "i18n-ally.mark-key-as-in-use",
+          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /key_idle/",
+          "group": "i18nally@1"
+        },
+        {
+          "command": "i18n-ally.open-docs-hard-string",
+          "when": "viewItem =~ /i18n-ally-hard-string-root/",
+          "group": "inline@1"
+        },
+        {
+          "command": "i18n-ally.extract-text",
+          "when": "viewItem =~ /i18n-ally-hard-string-item/",
+          "group": "inline@1"
+        },
+        {
+          "command": "i18n-ally.extract-hard-strings-batch",
+          "when": "viewItem =~ /i18n-ally-hard-string-root/",
+          "group": "i18nally@1"
+        },
+        {
+          "command": "i18n-ally.extract-disable-auto-detect",
+          "when": "viewItem =~ /i18n-ally-hard-string-root/ && i18n-ally.extract.autoDetect == true",
+          "group": "i18nally@2"
+        },
+        {
+          "command": "i18n-ally.extract-enable-auto-detect",
+          "when": "viewItem =~ /i18n-ally-hard-string-root/ && i18n-ally.extract.autoDetect == false",
+          "group": "i18nally@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "i18n-ally.refresh-usage",
+          "group": "navigation",
+          "when": "view =~ /i18n-ally-locales-usage/"
+        },
+        {
+          "command": "i18n-ally.new-key",
+          "group": "navigation",
+          "when": "view =~ /i18n-ally-locales-tree/"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "i18n-ally.extract-hard-strings-batch",
+          "group": "1_i18nally@1",
+          "when": "i18n-ally.contextMenu.disabled != true"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "i18n-ally.review.resolve-thread",
+          "group": "navigation",
+          "when": "commentController == i18n-ally-review && !commentThreadIsEmpty"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "i18n-ally.review.approve",
+          "group": "inline@1",
+          "when": "commentController == i18n-ally-review"
+        },
+        {
+          "command": "i18n-ally.review.request-change",
+          "group": "inline@2",
+          "when": "commentController == i18n-ally-review"
+        },
+        {
+          "command": "i18n-ally.review.comment",
+          "group": "inline@3",
+          "when": "commentController == i18n-ally-review"
+        }
+      ],
+      "comments/comment/title": [
+        {
+          "command": "i18n-ally.review.edit",
+          "group": "group@1",
+          "when": "commentController == i18n-ally-review && viewItem =~ /self/"
+        },
+        {
+          "command": "i18n-ally.review.resolve",
+          "group": "group@2",
+          "when": "commentController == i18n-ally-review"
+        }
+      ],
+      "comments/comment/context": []
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "i18n-ally-locales-file-explorer",
+          "name": "%view.i18n_keys%",
+          "when": "i18n-ally-enabled"
+        }
+      ],
+      "i18n-ally": [
+        {
+          "id": "i18n-ally-locales-sidebar-file",
+          "name": "%view.current_file%",
+          "when": "i18n-ally-enabled"
+        },
+        {
+          "id": "i18n-ally-locales-progress",
+          "name": "%view.progress%",
+          "when": "i18n-ally-enabled"
+        },
+        {
+          "id": "i18n-ally-locales-tree",
+          "name": "%view.tree%",
+          "when": "i18n-ally-enabled"
+        },
+        {
+          "id": "i18n-ally-locales-usage",
+          "name": "%view.usage%",
+          "when": "i18n-ally-enabled"
+        },
+        {
+          "id": "i18n-ally-help-feedback",
+          "name": "%view.help_feedback%",
+          "when": "i18n-ally-enabled"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "i18n-ally",
+          "title": "%extname%",
+          "icon": "./res/logo-view-container.svg"
+        }
+      ]
     }
   },
-  "standard-version": {
-    "types": [
-      {
-        "type": "feat",
-        "section": "⚡ Features"
-      },
-      {
-        "type": "fix",
-        "section": "🐞 Bug Fixes"
-      },
-      {
-        "type": "refactor",
-        "section": "🔮 Refactor"
-      },
-      {
-        "type": "test",
-        "section": "⚗ Tests"
-      },
-      {
-        "type": "docs",
-        "section": "📚 Documentations"
-      },
-      {
-        "type": "i18n",
-        "section": "🌍 Internationalization"
-      },
-      {
-        "type": "ci",
-        "hidden": true
-      }
-    ]
+  "activationEvents": [
+    "workspaceContains:package.json",
+    "workspaceContains:pubspec.yaml",
+    "workspaceContains:composer.json",
+    "workspaceContains:Gemfile",
+    "workspaceContains:.vscode/i18n-ally-custom-framework.yml",
+    "workspaceContains:.vscode/i18n-ally-reviews.yml",
+    "workspaceContains:*.vue",
+    "onWebviewPanel:i18n-ally-editor",
+    "onLanguage:vue",
+    "onLanguage:html",
+    "onLanguage:pug",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:json",
+    "onLanguage:yaml",
+    "onLanguage:json5",
+    "onLanguage:dart",
+    "onLanguage:php",
+    "onLanguage:handlebars",
+    "onLanguage:ini",
+    "onLanguage:svelte"
+  ],
+  "dependencies": {
+    "ts-node": "9.1.1",
+    "typescript": "6.0.3"
   },
-  "packageManager": "yarn@1.22.19"
+  "devDependencies": {
+    "@babel/parser": "8.1.9",
+    "@babel/traverse": "8.1.8",
+    "@base-ui/react": "1.10.0",
+    "@ostermann/config": "0.3.0",
+    "@tailwindcss/cli": "4.3.5",
+    "@types/babel__traverse": "7.28.0",
+    "@types/blueimp-md5": "2.18.2",
+    "@types/ini": "4.1.1",
+    "@types/js-yaml": "4.0.9",
+    "@types/json-stable-stringify": "1.2.0",
+    "@types/lodash": "4.17.28",
+    "@types/micromatch": "4.0.10",
+    "@types/node": "26.6.12",
+    "@types/qs": "6.15.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/string-similarity": "4.0.2",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vue/compiler-sfc": "3.5.48",
+    "axios": "1.23.0",
+    "bcp-47": "2.1.2",
+    "blueimp-md5": "2.19.0",
+    "chalk": "6.0.1",
+    "change-case": "5.4.4",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
+    "diff": "10.0.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "fast-glob": "3.3.3",
+    "fluent-vue-cli": "3.0.4",
+    "glob-gitignore": "1.0.15",
+    "htmlparser2": "12.0.0",
+    "iconv-lite": "0.7.4",
+    "ini": "7.0.0",
+    "js-yaml": "4.3.3",
+    "json-source-map": "0.6.1",
+    "json-stable-stringify": "1.3.0",
+    "json5": "2.2.3",
+    "limax": "4.2.3",
+    "lodash": "4.18.1",
+    "lucide-react": "1.97.0",
+    "micromatch": "4.0.8",
+    "nanoid": "6.0.2",
+    "php-array-parser": "1.0.1",
+    "pofile": "1.1.4",
+    "prettier": "3.10.3",
+    "properties": "1.2.1",
+    "qs": "6.17.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "string-similarity": "4.0.4",
+    "tsx": "4.23.18",
+    "typescript-7": "npm:typescript@7.0.2",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": "26.x",
+    "vscode": "^1.90.0"
+  },
+  "icon": "res/logo.png"
 }

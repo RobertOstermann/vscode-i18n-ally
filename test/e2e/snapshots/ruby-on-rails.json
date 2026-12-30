@@ -1,0 +1,40 @@
+{
+  "get keys": [
+    {
+      "end": 19,
+      "key": "pages.index.welcome",
+      "quoted": true,
+      "start": 11
+    },
+    {
+      "end": 53,
+      "key": "pages.index.bold_text.html",
+      "quoted": true,
+      "start": 38
+    },
+    {
+      "end": 73,
+      "key": "welcome",
+      "quoted": true,
+      "start": 66
+    },
+    {
+      "end": 269,
+      "key": "pages.index.new_post",
+      "quoted": true,
+      "start": 260
+    },
+    {
+      "end": 315,
+      "key": "pages.index.posts",
+      "quoted": true,
+      "start": 309
+    },
+    {
+      "end": 368,
+      "key": "pages.index.new_post",
+      "quoted": false,
+      "start": 348
+    }
+  ]
+}

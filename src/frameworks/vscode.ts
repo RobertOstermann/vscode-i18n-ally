@@ -1,49 +1,35 @@
-import { basename } from 'path'
-import { TextDocument } from 'vscode'
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import { basename } from "path";
+import type { TextDocument } from "vscode";
 
-class VSCodeFramework extends Framework {
-  id = 'vscode'
-  display = 'VS Code'
+import type { LanguageId } from "@/utils/languageId";
+
+import { Framework } from "./base";
+
+export class VSCodeFramework extends Framework {
+  id = "vscode";
+  display = "VS Code";
 
   detection = {
-    packageJSON: [
-      'vscode',
-      '@types/vscode',
-    ],
-  }
+    packageJSON: ["vscode", "@types/vscode"],
+  };
 
-  enabledParsers = ['json']
+  enabledParsers = ["json"];
 
-  languageIds: LanguageId[] = [
-    'json',
-    'javascript',
-    'typescript',
-  ]
+  languageIds: LanguageId[] = ["json", "javascript", "typescript"];
 
-  pathMatcher = () => 'package.nls.?{locale?}.json'
+  pathMatcher = () => "package.nls.?{locale?}.json";
 
   usageMatchRegex = (languageIds?: string, filename?: string) => {
-    if (filename && basename(filename) === 'package.json')
-      return '"%({key})%"'
+    if (filename && basename(filename) === "package.json") return '"%({key})%"';
     // for visualize the regex, you can use https://regexper.com/
-    return '(?:i18n[ (]path=|v-t=[\'"`{]|(?:this\\.|\\$|i18n\\.)(?:(?:d|n)\\(.*?,|(?:t|tc|te)\\()\\s*)[\'"`]({key})[\'"`]'
-  }
+    return "(?:i18n[ (]path=|v-t=['\"`{]|(?:this\\.|\\$|i18n\\.)(?:(?:d|n)\\(.*?,|(?:t|tc|te)\\()\\s*)['\"`]({key})['\"`]";
+  };
 
   refactorTemplates(keypath: string, args?: string[], doc?: TextDocument) {
-    if (doc?.languageId === 'json') {
-      return [
-        `%${keypath}%`,
-        keypath,
-      ]
+    if (doc?.languageId === "json") {
+      return [`%${keypath}%`, keypath];
     }
 
-    return [
-      `i18n.t('${keypath}')`,
-      keypath,
-    ]
+    return [`i18n.t('${keypath}')`, keypath];
   }
 }
-
-export default VSCodeFramework

@@ -1,29 +1,23 @@
-import { window } from 'vscode'
-import { promptKeys, promptTemplates } from '~/utils'
-import i18n from '~/i18n'
-import { Telemetry, TelemetryKey } from '~/core/Telemetry'
+import { window } from "vscode";
 
-export async function InsertKey() {
-  Telemetry.track(TelemetryKey.InsertKey)
+import { i18n } from "@/i18n";
+import { promptKeys, promptTemplates } from "@/utils/prompts";
 
-  const editor = window.activeTextEditor
-  const document = editor?.document
+export async function insertKey() {
+  const editor = window.activeTextEditor;
+  const document = editor?.document;
 
-  if (!editor || !document)
-    return
+  if (!editor || !document) return;
 
-  const keypath = await promptKeys(i18n.t('prompt.choice_key_to_insert'))
+  const keypath = await promptKeys(i18n.t("prompt.choice_key_to_insert"));
 
-  if (!keypath)
-    return
+  if (!keypath) return;
 
-  const replacer = await promptTemplates(keypath, [], document)
+  const replacer = await promptTemplates(keypath, [], document);
 
-  if (!replacer)
-    return
+  if (!replacer) return;
 
-  // open editor if not exists
   await editor.edit((editBuilder) => {
-    editBuilder.replace(editor?.selection, replacer)
-  })
+    editBuilder.replace(editor.selection, replacer);
+  });
 }

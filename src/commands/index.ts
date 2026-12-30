@@ -1,37 +1,33 @@
-import { flatten } from 'lodash'
-import configLocales from './configLocalePaths'
-import configLanguages from './configLanguages'
-import keyManipulations from './keyManipulations'
-import extractText from './extractString'
-import detectHardStrings from './detectHardStrings'
-import help from './help'
-import refreshUsageReport from './refreshUsageReport'
-import editor from './openEditor'
-import review from './review'
-import deepl from './deepl'
-import gotoRange from './gotoRange'
-import gotoNextUsage from './gotoNextUsage'
-import batchHardStringsExtract from './extractStringBulk'
-import { ExtensionModule } from '~/modules'
+import type { ExtensionModule } from "@/modules";
 
-const m: ExtensionModule = (ctx) => {
-  return flatten([
-    configLocales(ctx),
-    configLanguages(ctx),
-    keyManipulations(ctx),
-    extractText(ctx),
-    detectHardStrings(ctx),
-    batchHardStringsExtract(ctx),
-    help(ctx),
-    refreshUsageReport(ctx),
-    editor(ctx),
-    review(ctx),
-    deepl(ctx),
-    gotoRange(ctx),
-    gotoNextUsage(ctx),
-  ])
-}
+import { configLanguagesModule } from "./configLanguages";
+import { configLocalePathsModule } from "./configLocalePaths";
+import { deeplModule } from "./deepl";
+import { detectHardStringsModule } from "./detectHardStrings";
+import { extractStringModule } from "./extractString";
+import { extractStringBulkModule } from "./extractStringBulk";
+import { gotoNextUsageModule } from "./gotoNextUsage";
+import { gotoRangeModule } from "./gotoRange";
+import { helpModule } from "./help";
+import { keyManipulationsModule } from "./keyManipulations";
+import { openEditorModule } from "./openEditor";
+import { refreshUsageReportModule } from "./refreshUsageReport";
+import { reviewModule } from "./review";
 
-export * from './commands'
-
-export default m
+export const commandsModule: ExtensionModule = (ctx) => {
+  return [
+    configLocalePathsModule(ctx),
+    configLanguagesModule(ctx),
+    keyManipulationsModule(ctx),
+    extractStringModule(ctx),
+    detectHardStringsModule(ctx),
+    extractStringBulkModule(ctx),
+    helpModule(ctx),
+    refreshUsageReportModule(ctx),
+    openEditorModule(ctx),
+    reviewModule(ctx),
+    deeplModule(ctx),
+    gotoRangeModule(ctx),
+    gotoNextUsageModule(ctx),
+  ].flat();
+};

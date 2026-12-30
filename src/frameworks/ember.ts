@@ -1,36 +1,29 @@
-import { Framework } from './base'
-import { LanguageId } from '~/utils'
+import type { LanguageId } from "@/utils/languageId";
 
-class EmberFramework extends Framework {
-  id = 'ember'
-  display= 'ember'
+import { Framework } from "./base";
 
-  detection= {
-    packageJSON: [
-      'ember-intl',
-    ],
-  }
+export class EmberFramework extends Framework {
+  id = "ember";
+  display = "ember";
+
+  detection = {
+    packageJSON: ["ember-intl"],
+  };
 
   languageIds: LanguageId[] = [
-    'javascript',
-    'typescript',
-    'javascriptreact',
-    'typescriptreact',
-    'handlebars',
-  ]
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "handlebars",
+  ];
 
   // for visualize the regex, you can use https://regexper.com/
   usageMatchRegex = [
-    '(?:{{\\s*t\\s+|[^\\w\\d]intl\\.t\\(\\s*|=\\s*\\(\\s*t[\\s\\n]+)[\'"`]({key})[\'"`]',
-  ]
+    "(?:{{\\s*t\\s+|[^\\w\\d]intl\\.t\\(\\s*|=\\s*\\(\\s*t[\\s\\n]+)['\"`]({key})['\"`]",
+  ];
 
   refactorTemplates(keypath: string) {
-    return [
-      `{{ t '${keypath}' }}`,
-      `this.intl.t('${keypath}')`,
-      keypath,
-    ]
+    return [`{{ t '${keypath}' }}`, `this.intl.t('${keypath}')`, keypath];
   }
 }
-
-export default EmberFramework

@@ -1,68 +1,80 @@
-import { window } from 'vscode'
-import { getNodeOrRecord, CommandOptions, getNode } from './common'
-import { LocaleTreeItem, ProgressSubmenuItem } from '~/views'
-import { Translator, CurrentFile, Config, Global, LocaleNode, AccaptableTranslateItem } from '~/core'
-import i18n from '~/i18n'
-import { Telemetry, TelemetryKey } from '~/core/Telemetry'
+import { window } from "vscode";
 
-export async function promptForSourceLocale(defaultLocale: string, node?: LocaleNode) {
-  const locales = Global.allLocales
-  const placeHolder = i18n.t('prompt.select_source_language_for_translating', defaultLocale)
+import { Config } from "@/core/config";
+import { CurrentFile } from "@/core/currentFile";
+import { Global } from "@/core/global";
+import type { LocaleNode } from "@/core/nodes";
+import type { AcceptableTranslateItem } from "@/core/translator";
+import { Translator } from "@/core/translator";
+import { i18n } from "@/i18n";
+import { notEmpty } from "@/utils/utils";
+import { LocaleTreeItem } from "@/views/items/localeTreeItem";
+import { ProgressSubmenuItem } from "@/views/items/progressSubmenuItem";
 
-  const result = await window.showQuickPick(locales
-    .map(locale => ({
+import type { CommandOptions } from "./common";
+import { getNode, getNodeOrRecord } from "./common";
+
+export async function promptForSourceLocale(
+  defaultLocale: string,
+  node?: LocaleNode,
+) {
+  const locales = Global.allLocales;
+  const placeHolder = i18n.t(
+    "prompt.select_source_language_for_translating",
+    defaultLocale,
+  );
+
+  const result = await window.showQuickPick(
+    locales.map((locale) => ({
       label: locale,
       description: node?.getValue(locale),
-    })), {
-    placeHolder,
-  })
+    })),
+    {
+      placeHolder,
+    },
+  );
 
-  if (result == null)
-    return undefined
-
-  return result.label || defaultLocale
+  return result && (result.label || defaultLocale);
 }
 
-export async function TranslateKeys(
+export async function translateKeys(
   item?: LocaleTreeItem | ProgressSubmenuItem | CommandOptions,
 ) {
-  let source: string | undefined
+  let source: string | undefined;
 
-  if (item && !(item instanceof LocaleTreeItem) && !(item instanceof ProgressSubmenuItem) && item.from) {
-    source = item.from
-  }
-  else {
-    const node = getNode(item)
+  if (
+    item &&
+    !(item instanceof LocaleTreeItem) &&
+    !(item instanceof ProgressSubmenuItem) &&
+    item.from
+  ) {
+    source = item.from;
+  } else {
+    const node = getNode(item);
 
-    source = Config.sourceLanguage
+    source = Config.sourceLanguage;
     if (Config.translatePromptSource)
-      source = await promptForSourceLocale(source, node)
+      source = await promptForSourceLocale(source, node);
 
-    if (source == null)
-      return
+    if (source === undefined) return;
   }
 
-  Telemetry.track(TelemetryKey.TranslateKey, { actionSource: Telemetry.getActionSource(item) })
-
-  let nodes: AccaptableTranslateItem[] = []
-  let targetLocales: string[] | undefined
+  let nodes: AcceptableTranslateItem[] = [];
+  let targetLocales: string[] | undefined;
 
   if (item instanceof ProgressSubmenuItem) {
-    const to = item.node.locale
-    nodes = item.getKeys()
-      .map(key => CurrentFile.loader.getRecordByKey(key, to, true)!)
-      .filter(i => i)
-  }
-  else {
-    if (item instanceof LocaleTreeItem)
-      targetLocales = item.listedLocales
-    else
-      targetLocales = item?.locales
+    const to = item.node.locale;
+    nodes = item
+      .getKeys()
+      .map((key) => CurrentFile.loader.getRecordByKey(key, to, true))
+      .filter(notEmpty);
+  } else {
+    if (item instanceof LocaleTreeItem) targetLocales = item.listedLocales;
+    else targetLocales = item?.locales;
 
-    const node = getNodeOrRecord(item)
-    if (node)
-      nodes.push(node)
+    const node = getNodeOrRecord(item);
+    if (node) nodes.push(node);
   }
 
-  Translator.translateNodes(CurrentFile.loader, nodes, source, targetLocales)
+  Translator.translateNodes(CurrentFile.loader, nodes, source, targetLocales);
 }

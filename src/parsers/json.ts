@@ -1,57 +1,61 @@
-import SortedStringify from 'json-stable-stringify'
 // @ts-ignore
-import JsonMap from 'json-source-map'
-import { KeyInDocument } from '../core'
-import { Parser } from './base'
+import JsonMap from "json-source-map";
+import sortedStringify from "json-stable-stringify";
+
+import type { KeyInDocument } from "@/core/types";
+
+import { Parser } from "./base";
 
 export class JsonParser extends Parser {
-  id = 'json'
+  id = "json";
 
   constructor() {
-    super(['json'], 'json')
+    super(["json"], "json");
   }
 
   async parse(text: string) {
-    if (!text || !text.trim())
-      return {}
-    return JSON.parse(text)
+    if (!text || !text.trim()) return {};
+    return JSON.parse(text);
   }
 
-  async dump(object: object, sort: boolean, compare: ((x: string, y: string) => number) | undefined) {
-    const indent = this.options.tab === '\t' ? this.options.tab : this.options.indent
+  async dump(
+    object: object,
+    sort: boolean,
+    compare: ((x: string, y: string) => number) | undefined,
+  ) {
+    const indent =
+      this.options.tab === "\t" ? this.options.tab : this.options.indent;
 
-    if (sort)
-      return `${SortedStringify(object, { space: indent, cmp: compare ? (a, b) => compare(a.key, b.key) : undefined })}\n`
-    else
-      return `${JSON.stringify(object, null, indent)}\n`
+    const text = sort
+      ? sortedStringify(object, {
+          space: indent,
+          cmp: compare ? (a, b) => compare(a.key, b.key) : undefined,
+        })
+      : JSON.stringify(object, null, indent);
+    return `${text}\n`;
   }
 
-  annotationSupported = true
-  annotationLanguageIds = ['json']
+  annotationSupported = true;
+  annotationLanguageIds = ["json"];
 
   parseAST(text: string) {
-    if (!text || !text.trim())
-      return []
+    if (!text || !text.trim()) return [];
 
-    const map = JsonMap.parse(text).pointers
-    const pairs = Object.entries<any>(map)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      .filter(([k, v]) => k)
-      .map(([k, v]): KeyInDocument => {
-        return ({
+    return Object.entries<any>(JsonMap.parse(text).pointers)
+      .filter(([pointer]) => pointer)
+      .map(([pointer, position]): KeyInDocument => {
+        return {
           quoted: true,
-          line: v.key.line,
-          start: v.value.pos + 1,
-          end: v.valueEnd.pos - 1,
+          line: position.key?.line,
+          start: position.value.pos + 1,
+          end: position.valueEnd.pos - 1,
           // https://tools.ietf.org/html/rfc6901
-          key: k.slice(1)
-            .replace(/\//g, '.')
-            .replace(/~0/g, '~')
-            .replace(/~1/g, '/'),
-        })
-      })
-
-    // console.log('TEST JsonParser.parseAST pairs', pairs.map(p => ({ key: p.key, start: p.start, end: p.end })))
-    return pairs
+          key: pointer
+            .slice(1)
+            .replace(/\//g, ".")
+            .replace(/~1/g, "/")
+            .replace(/~0/g, "~"),
+        };
+      });
   }
 }

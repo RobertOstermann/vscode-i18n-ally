@@ -1,5 +1,8 @@
-export default {
-  github: 'https://github.com/lokalise/i18n-ally',
-  document: 'https://github.com/lokalise/i18n-ally/blob/master/README.md',
-  issues: 'https://github.com/lokalise/i18n-ally/issues',
-}
+const repository = "https://github.com/RobertOstermann/vscode-i18n-ally";
+
+export const links = {
+  github: repository,
+  document: `${repository}/blob/develop/README.md`,
+  hardStrings: `${repository}/blob/develop/README.md#extracting-hard-coded-strings`,
+  issues: `${repository}/issues`,
+};

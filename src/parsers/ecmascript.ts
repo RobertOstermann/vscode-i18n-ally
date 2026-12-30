@@ -1,66 +1,79 @@
-import child_process from 'child_process'
-import path from 'path'
-import { Parser } from './base'
-import i18n from '~/i18n'
-import { Log } from '~/utils'
-import { Config, Global } from '~/core'
+import child_process from "child_process";
+import path from "path";
 
-const LanguageIds = {
-  js: 'javascript',
-  ts: 'typescript',
-} as const
+import { Config } from "@/core/config";
+import { Global } from "@/core/global";
+import { i18n } from "@/i18n";
+import { Log } from "@/utils/log";
 
-const LanguageExts = {
-  js: 'm?js',
-  ts: 'ts',
-} as const
+import { Parser } from "./base";
+
+const languageIds = {
+  js: "javascript",
+  ts: "typescript",
+} as const;
+
+const languageExts = {
+  js: "m?js",
+  ts: "ts",
+} as const;
+
+/**
+ * What TypeScript 6 reports about compiler options that worked before: no
+ * `rootDir`, and deprecated options or values. They do not matter here, and
+ * would stop ts-node from loading the file. ts-node prefers the TypeScript
+ * version of the project, older ones just do not have them.
+ */
+const IGNORED_DIAGNOSTICS = [5011, 5101, 5107];
 
 export class EcmascriptParser extends Parser {
-  readonly readonly = true
-  readonly spawnsProcess = true
+  readonly readonly = true;
+  readonly spawnsProcess = true;
 
-  constructor(public readonly id: 'js'|'ts' = 'js') {
-    super([LanguageIds[id]], LanguageExts[id])
+  constructor(public readonly id: "js" | "ts" = "js") {
+    super([languageIds[id]], languageExts[id]);
   }
 
   async parse() {
-    return {}
+    return {};
   }
 
   async dump() {
-    return ''
+    return "";
   }
 
   async load(filepath: string) {
-    const loader = path.resolve(Config.extensionPath!, 'assets/loader.js')
-    const tsNode = Config.parsersTypescriptTsNodePath
-    const dir = Global.rootpath
+    const loader = path.resolve(Config.extensionPath, "assets/loader.cjs");
+    const tsNode = Config.parsersTypescriptTsNodePath;
+    const dir = Global.rootpath;
     const compilerOptions = {
       importHelpers: false,
       allowJs: true,
-      module: 'commonjs',
+      module: "commonjs",
       ...Config.parsersTypescriptCompilerOption,
-    }
-    const options = JSON.stringify(compilerOptions).replace(/"/g, '\\"')
+    };
+    const options = JSON.stringify(compilerOptions).replace(/"/g, '\\"');
+
+    const ignored = IGNORED_DIAGNOSTICS.map(
+      (code) => `--ignore-diagnostics ${code}`,
+    ).join(" ");
 
     return new Promise<any>((resolve, reject) => {
-      const cmd = `${tsNode} --dir "${dir}" --transpile-only --compiler-options "${options}" "${loader}" "${filepath}"`
-      // eslint-disable-next-line no-console
-      console.log(`[i18n-ally] spawn: ${cmd}`)
+      const cmd = `${tsNode} --dir "${dir}" --transpile-only ${ignored} --compiler-options "${options}" "${loader}" "${filepath}"`;
+
+      console.log(`[i18n-ally] spawn: ${cmd}`);
       child_process.exec(cmd, (err, stdout) => {
-        if (err)
-          return reject(err)
+        if (err) return reject(err);
         try {
-          resolve(JSON.parse(stdout.trim()))
+          resolve(JSON.parse(stdout.trim()));
+        } catch (e) {
+          reject(e);
         }
-        catch (e) {
-          reject(e)
-        }
-      })
-    })
+      });
+    });
   }
 
   async save() {
-    Log.error(i18n.t('prompt.writing_js'))
+    Log.error(i18n.t("prompt.writing_js"));
   }
 }
