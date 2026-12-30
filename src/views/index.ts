@@ -1,5 +1,6 @@
-import { window } from "vscode";
+import { commands, window } from "vscode";
 
+import { Commands } from "@/commands/commands";
 import type { ExtensionModule } from "@/modules";
 import { CurrentFileLocalesTreeProvider } from "@/views/providers/currentFileLocalesTreeProvider";
 import { HelpFeedbackProvider } from "@/views/providers/helpFeedbackProvider";
@@ -11,6 +12,11 @@ import { ViewIds } from "./viewIds";
 
 export const viewsModule: ExtensionModule = (ctx) => {
   const currentFileTreeProvider = new CurrentFileLocalesTreeProvider(ctx);
+
+  const currentFileView = window.createTreeView(ViewIds.file, {
+    treeDataProvider: currentFileTreeProvider,
+    showCollapseAll: true,
+  });
 
   const usageReportProvider = new UsageReportProvider(ctx);
   usageReportProvider.view = window.createTreeView(ViewIds.usage, {
@@ -26,10 +32,13 @@ export const viewsModule: ExtensionModule = (ctx) => {
     }),
 
     // Extension tab
-    window.createTreeView(ViewIds.file, {
-      treeDataProvider: currentFileTreeProvider,
-      showCollapseAll: true,
-    }),
+    currentFileView,
+    commands.registerCommand(Commands.show_hard_strings, () =>
+      currentFileView.reveal(currentFileTreeProvider.hardStringsItem, {
+        expand: true,
+        focus: true,
+      }),
+    ),
     window.createTreeView(ViewIds.progress, {
       treeDataProvider: new ProgressProvider(ctx),
       showCollapseAll: true,

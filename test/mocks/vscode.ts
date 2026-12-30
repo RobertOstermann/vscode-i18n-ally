@@ -43,6 +43,22 @@ export const ViewColumn = { Active: -1, One: 1, Two: 2 };
 
 export const env = { language: "en", machineId: "test" };
 
+export class CancellationTokenSource {
+  token = { isCancellationRequested: false };
+  cancel() {
+    this.token.isCancellationRequested = true;
+  }
+  dispose() {}
+}
+
+export const LanguageModelChatMessage = {
+  User: (content: string) => ({ content }),
+};
+
+export const lm = {
+  selectChatModels: async (): Promise<unknown[]> => [],
+};
+
 /** Every setting is unset. */
 export const workspace = {
   getConfiguration: () => ({ get: () => undefined }),

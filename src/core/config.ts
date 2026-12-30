@@ -354,7 +354,13 @@ export class Config {
   }
 
   static get translateEngines() {
-    return this.getConfig<string[]>("translate.engines") || ["google"];
+    return (
+      this.getConfig<string[]>("translate.engines") || [
+        "claude",
+        "vscode",
+        "google",
+      ]
+    );
   }
 
   static get refactorTemplates() {
@@ -590,6 +596,18 @@ export class Config {
     return this.getConfig<string | null | undefined>("translate.libre.apiRoot");
   }
 
+  static get claudePath() {
+    return this.getConfig<string>("translate.claude.path") || "claude";
+  }
+
+  static get claudeModel() {
+    return this.getConfig<string>("translate.claude.model") || "sonnet";
+  }
+
+  static get vscodeModel() {
+    return this.getConfig<string>("translate.vscode.model") || "";
+  }
+
   static get openaiApiKey() {
     return this.getConfig<string | null | undefined>("translate.openai.apiKey");
   }
@@ -601,9 +619,7 @@ export class Config {
   }
 
   static get openaiApiModel() {
-    return (
-      this.getConfig<string>("translate.openai.apiModel") ?? "gpt-3.5-turbo"
-    );
+    return this.getConfig<string>("translate.openai.apiModel") || "gpt-6-luna";
   }
 
   static get ignoreMissingKeys(): boolean {

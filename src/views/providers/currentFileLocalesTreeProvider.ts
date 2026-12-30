@@ -28,6 +28,11 @@ export class CurrentFileLocalesTreeProvider implements TreeDataProvider<BaseTree
   public paths: string[] = [];
   public pathsExists: string[] = [];
 
+  /** The section with the hard-coded strings */
+  get hardStringsItem() {
+    return new CurrentFileExtractionItem(this);
+  }
+
   constructor(public ctx: ExtensionContext) {
     this.loadCurrentDocument();
 
@@ -39,13 +44,18 @@ export class CurrentFileLocalesTreeProvider implements TreeDataProvider<BaseTree
     return element;
   }
 
+  /** VS Code needs it to reveal a section, those are at the top. */
+  getParent() {
+    return undefined;
+  }
+
   async getChildren(element?: BaseTreeItem) {
     if (element) return await element.getChildren();
 
     const items: BaseTreeItem[] = [
       new CurrentFileInUseItem(this),
       new CurrentFileNotFoundItem(this),
-      new CurrentFileExtractionItem(this),
+      this.hardStringsItem,
     ];
 
     return items;

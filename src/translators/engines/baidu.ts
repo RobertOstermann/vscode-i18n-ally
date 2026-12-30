@@ -39,6 +39,7 @@ export class BaiduTranslate extends TranslateEngine {
     };
 
     const { data } = await axios({
+      signal: options.signal,
       method: "GET",
       url: `${this.apiRoot}/api/trans/vip/translate?${qs.stringify(form)}`,
     });

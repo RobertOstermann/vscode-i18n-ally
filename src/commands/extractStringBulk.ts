@@ -6,113 +6,118 @@ import { Config } from "@/core/config";
 import { extractHardStrings, generateKeyFromText } from "@/core/extract";
 import { Global } from "@/core/global";
 import { detectHardStrings } from "@/core/hardStrings";
+import type { DetectionResult, ExtractInfo } from "@/core/types";
 import { detectionResultToExtraction } from "@/editor/extract";
 import { parseHardString } from "@/extraction/parseHardString";
+import { i18n } from "@/i18n";
 import type { ExtensionModule } from "@/modules";
 import { gitignoredGlob } from "@/utils/glob";
 import { Log } from "@/utils/log";
-import { notEmpty } from "@/utils/utils";
 
 import { Commands } from "./commands";
 
-export async function batchHardStringExtraction(...args: any[]) {
-  const documents: (TextDocument | undefined)[] = [];
+/** The files of the selection in the explorer, or else the open file. */
+async function getDocuments(selected: unknown): Promise<TextDocument[]> {
+  // call from command palette
+  if (!Array.isArray(selected))
+    return window.activeTextEditor ? [window.activeTextEditor.document] : [];
 
   // call from file explorer context
-  if (args.length >= 2 && Array.isArray(args[1])) {
-    const map = new Map<string, Uri>();
+  const files = new Set<string>();
+  for (const { fsPath } of selected as Uri[]) {
+    if (fs.lstatSync(fsPath).isDirectory())
+      (await gitignoredGlob("**/*.*", fsPath)).forEach((i) => files.add(i));
+    else files.add(fsPath);
+  }
 
-    for (const uri of args[1]) {
-      // folder, scan glob
-      if (fs.lstatSync(uri.fsPath).isDirectory()) {
-        const files = await gitignoredGlob("**/*.*", uri.fsPath);
+  const documents = await Promise.allSettled(
+    Array.from(files, (file) => workspace.openTextDocument(Uri.file(file))),
+  );
+  // files that are no text, like pictures, do not open
+  return documents.flatMap((i) => (i.status === "fulfilled" ? [i.value] : []));
+}
 
-        files.forEach((f) => {
-          if (!map.has(f)) map.set(f, Uri.file(f));
-        });
-      }
-      // file, append to the map
-      else {
-        map.set(uri.fsPath, uri);
-      }
+function getExtracts(document: TextDocument, detections: DetectionResult[]) {
+  const filepath = document.uri.fsPath;
+  const usedKeys: string[] = [];
+
+  return detections.flatMap((detection): ExtractInfo[] => {
+    const options = detectionResultToExtraction(detection, document);
+    const { isDynamic, range, rawText = "" } = options;
+    const parsed = parseHardString(rawText, document.languageId, isDynamic);
+    const text = parsed?.text || "";
+
+    const keypath = generateKeyFromText(
+      rawText || text,
+      filepath,
+      true,
+      usedKeys,
+    );
+    const [replaceTo] = Global.interpretRefactorTemplates(
+      keypath,
+      parsed?.args,
+      document,
+      detection,
+    ).filter(Boolean);
+    if (!replaceTo) {
+      Log.warn(`No refactor template found for "${keypath}" in "${filepath}"`);
+      return [];
     }
 
-    const files = [...map.values()];
+    usedKeys.push(keypath);
+    const locale = Config.sourceLanguage;
+    return [{ range, replaceTo, keypath, message: text, locale }];
+  });
+}
 
-    documents.push(
-      ...(await Promise.all(files.map((i) => workspace.openTextDocument(i)))),
-    );
+export async function batchHardStringExtraction(
+  _clicked?: unknown,
+  selected?: unknown,
+) {
+  if (Config.readonly) {
+    Log.warn(i18n.t("errors.write_in_readonly_mode"), true);
+    return;
   }
-  // call from command palette
-  else {
-    documents.push(window.activeTextEditor?.document);
-  }
 
-  Log.info("📤 Bulk extracting");
-  Log.info(documents.map((i) => `  ${i?.uri.fsPath}`).join("\n"));
-
+  const documents = await getDocuments(selected);
+  const isOpenFile = !Array.isArray(selected);
+  const found: { document: TextDocument; detections: DetectionResult[] }[] = [];
   for (const document of documents) {
-    if (!document) continue;
-
     try {
-      const result = await detectHardStrings(document, false);
-      Log.info(`📤 Extracting [${result?.length || 0}] ${document.uri.fsPath}`);
-      if (!result) continue;
+      const detections = await detectHardStrings(document, isOpenFile);
+      // it warned that the language is not supported
+      if (!detections && isOpenFile) return;
+      if (detections?.length) found.push({ document, detections });
+    } catch (e) {
+      Log.error(`Failed to extract ${document.fileName}`);
+      Log.error(e, false);
+    }
+  }
 
-      const usedKeys: string[] = [];
+  const count = found.reduce((sum, i) => sum + i.detections.length, 0);
+  if (!count) {
+    window.showInformationMessage(i18n.t("prompt.no_hard_strings"));
+    return;
+  }
 
-      await extractHardStrings(
-        document,
-        result
-          .map((i) => {
-            const options = detectionResultToExtraction(i, document);
+  const Yes = i18n.t("prompt.button_yes");
+  const answer = await window.showWarningMessage(
+    i18n.t(
+      "prompt.extract_hard_strings_confirm",
+      count,
+      found.length,
+      Config.sourceLanguage,
+    ),
+    { modal: true },
+    Yes,
+  );
+  if (answer !== Yes) return;
 
-            if (options.rawText && !options.text) {
-              const result = parseHardString(
-                options.rawText,
-                options.document.languageId,
-                options.isDynamic,
-              );
-              options.text = result?.text || "";
-              options.args = result?.args;
-            }
-
-            const { rawText, text, range, args } = options;
-            const filepath = document.uri.fsPath;
-            const keypath = generateKeyFromText(
-              rawText || text,
-              filepath,
-              true,
-              usedKeys,
-            );
-            const templates = Global.interpretRefactorTemplates(
-              keypath,
-              args,
-              document,
-              i,
-            ).filter(Boolean);
-
-            const [replaceTo] = templates;
-            if (!replaceTo) {
-              Log.warn(
-                `No refactor template found for "${keypath}" in "${filepath}"`,
-              );
-              return undefined;
-            }
-
-            usedKeys.push(keypath);
-
-            return {
-              range,
-              replaceTo,
-              keypath,
-              message: text,
-              locale: Config.displayLanguage,
-            };
-          })
-          .filter(notEmpty),
-        true,
-      );
+  for (const { document, detections } of found) {
+    try {
+      Log.info(`📤 Extracting [${detections.length}] ${document.uri.fsPath}`);
+      const extracts = getExtracts(document, detections);
+      await extractHardStrings(document, extracts, true);
     } catch (e) {
       Log.error(`Failed to extract ${document.fileName}`);
       Log.error(e, false);

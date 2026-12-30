@@ -2,74 +2,44 @@ import axios from "axios";
 
 import { Config } from "@/core/config";
 
-import type { TranslateOptions, TranslateResult } from "./base";
-import { TranslateEngine } from "./base";
+import { AiEngine } from "./ai";
 
-export class OpenAITranslate extends TranslateEngine {
-  apiRoot = "https://api.openai.com";
-  systemPrompt =
-    "You are a professional translation engine. Please translate text without explanation.";
+const API_ROOT = "https://api.openai.com";
 
-  async translate(options: TranslateOptions) {
+/**
+ * The address for chats. Other services have the version somewhere in their
+ * root (`/v1`, `/v1beta/openai`), without one it is `/v1`.
+ */
+export function getChatUrl(apiRoot?: string | null) {
+  const root = (apiRoot || API_ROOT).replace(/\/+$/, "");
+  const hasVersion = /\/v\d\w*(?:\/|$)/.test(root);
+  return `${root}${hasVersion ? "" : "/v1"}/chat/completions`;
+}
+
+/** Translates with OpenAI, or with a service that has the same API. */
+export class OpenAITranslate extends AiEngine {
+  protected async ask(system: string, prompt: string, signal?: AbortSignal) {
     const apiKey = Config.openaiApiKey;
-    let apiRoot = this.apiRoot;
-    if (Config.openaiApiRoot) apiRoot = Config.openaiApiRoot.replace(/\/$/, "");
-    const model = Config.openaiApiModel;
+    const url = getChatUrl(Config.openaiApiRoot);
+    if (!apiKey && url.startsWith(API_ROOT))
+      throw new Error("OpenAI needs i18n-ally.translate.openai.apiKey");
 
-    const response = await axios.post(
-      `${apiRoot}/v1/chat/completions`,
+    const { data } = await axios.post(
+      url,
       {
-        model,
-        temperature: 0,
-        max_tokens: 1000,
-        top_p: 1,
-        frequency_penalty: 1,
-        presence_penalty: 1,
+        // no other options, each model supports different ones
+        model: Config.openaiApiModel,
         messages: [
-          {
-            role: "system",
-            content: this.systemPrompt,
-          },
-          {
-            role: "user",
-            content: this.generateUserPrompts(options),
-          },
+          { role: "system", content: system },
+          { role: "user", content: prompt },
         ],
       },
       {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
+        signal,
+        // local services need no key
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
       },
     );
-
-    return this.transform(response, options);
-  }
-
-  transform(response: any, options: TranslateOptions): TranslateResult {
-    const { text, from = "auto", to = "auto" } = options;
-
-    const translatedText = response.data.choices[0].message.content?.trim();
-
-    const r: TranslateResult = {
-      text,
-      to,
-      from,
-      response,
-      result: translatedText ? [translatedText] : undefined,
-      linkToResult: "",
-    };
-
-    return r;
-  }
-
-  generateUserPrompts(options: TranslateOptions): string {
-    const sourceLang = options.from;
-    const targetLang = options.to;
-
-    const generatedUserPrompt = `translate from ${sourceLang} to ${targetLang}:\n\n${options.text}`;
-
-    return generatedUserPrompt;
+    return String(data.choices?.[0]?.message?.content ?? "");
   }
 }

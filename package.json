@@ -617,6 +617,8 @@
           "items": {
             "type": "string",
             "enum": [
+              "claude",
+              "vscode",
               "google",
               "google-cn",
               "deepl",
@@ -626,6 +628,8 @@
             ]
           },
           "default": [
+            "claude",
+            "vscode",
             "google"
           ],
           "description": "%config.translate.engines%"
@@ -644,6 +648,22 @@
           "type": "boolean",
           "default": false,
           "description": "%config.translate_override_existing%"
+        },
+        "i18n-ally.translate.claude.path": {
+          "type": "string",
+          "default": "claude",
+          "scope": "machine",
+          "description": "%config.claude_path%"
+        },
+        "i18n-ally.translate.claude.model": {
+          "type": "string",
+          "default": "sonnet",
+          "description": "%config.claude_model%"
+        },
+        "i18n-ally.translate.vscode.model": {
+          "type": "string",
+          "default": "",
+          "description": "%config.vscode_model%"
         },
         "i18n-ally.translate.google.apiKey": {
           "type": "string",
@@ -692,19 +712,7 @@
         },
         "i18n-ally.translate.openai.apiModel": {
           "type": "string",
-          "default": "gpt-3.5-turbo",
-          "enum": [
-            "gpt-3.5-turbo",
-            "gpt-3.5-turbo-16k",
-            "gpt-3.5-turbo-0301",
-            "gpt-3.5-turbo-0613",
-            "gpt-4",
-            "gpt-4-0314",
-            "gpt-4-0613",
-            "gpt-4-32k",
-            "gpt-4-32k-0314",
-            "gpt-4-32k-0613"
-          ],
+          "default": "gpt-6-luna",
           "description": "%config.openai_api_model%"
         },
         "i18n-ally.usage.scanningIgnore": {

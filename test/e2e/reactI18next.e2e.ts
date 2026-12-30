@@ -1,6 +1,6 @@
 import assert from "assert";
 import fs from "fs";
-import { workspace } from "vscode";
+import { commands, languages, workspace } from "vscode";
 
 import { describe, it } from "~/e2e/harness";
 import {
@@ -10,6 +10,7 @@ import {
   itFindsKeys,
   itReportsCoverage,
   openFile,
+  waitFor,
 } from "~/e2e/shared";
 
 describe("React with i18next", () => {
@@ -27,6 +28,22 @@ describe("React with i18next", () => {
       usages.keys.map(({ key }) => key),
       ["title"],
     );
+  });
+
+  it("detects hard-coded strings", async () => {
+    const { Commands, CurrentFile } = getInternals();
+    const document = await openFile("src/App.jsx");
+    await commands.executeCommand(Commands.detect_hard_strings);
+    assert(CurrentFile.hardStrings?.some(({ text }) => text === "Plain Text"));
+
+    const marked = await waitFor(
+      () =>
+        languages
+          .getDiagnostics(document.uri)
+          .find(({ code }) => code === "i18n-ally-hard-string"),
+      "the strings are marked",
+    );
+    assert(marked);
   });
 
   it("renames a key with a namespace", async () => {

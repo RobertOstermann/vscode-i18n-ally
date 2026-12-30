@@ -1,25 +1,18 @@
-import { chunk } from "lodash";
-import type { CancellationToken } from "vscode";
+import { groupBy } from "lodash";
 import { commands, EventEmitter, ProgressLocation, window } from "vscode";
 
 import { Commands } from "@/commands/commands";
 import type { Loader } from "@/core/loaders/loader";
 import { i18n } from "@/i18n";
 import { Translator as TranslateEngine } from "@/translators";
-import type { TranslateResult } from "@/translators/engines/base";
+import type { TranslationResult } from "@/translators/queue";
+import { splitMessages, TranslationQueue } from "@/translators/queue";
 import { Log } from "@/utils/log";
 
 import { Config } from "./config";
 import { AllyError, ErrorType } from "./errors";
 import { Global } from "./global";
 import type { LocaleNode, LocaleRecord, LocaleTree } from "./nodes";
-import type { PendingWrite } from "./types";
-
-interface TranslatorChangeEvent {
-  keypath: string;
-  locale: string;
-  action: "start" | "end";
-}
 
 export interface TranslateJob {
   loader: Loader;
@@ -27,7 +20,11 @@ export interface TranslateJob {
   keypath: string;
   source: string;
   filepath?: string;
-  token?: CancellationToken;
+}
+
+interface TranslatedJob {
+  job: TranslateJob;
+  text: string;
 }
 
 export type AcceptableTranslateItem =
@@ -37,22 +34,21 @@ export type AcceptableTranslateItem =
 
 export class Translator {
   private static translatingKeys: { keypath: string; locale: string }[] = [];
-  private static _onDidChange = new EventEmitter<TranslatorChangeEvent>();
+  private static _onDidChange = new EventEmitter<void>();
   static readonly onDidChange = Translator._onDidChange.event;
   private static _translator = new TranslateEngine();
 
   // #region utils
-  private static start(keypath: string, locale: string, update = true) {
-    this.end(keypath, locale, false);
-    this.translatingKeys.push({ keypath, locale });
-    if (update) this._onDidChange.fire({ keypath, locale, action: "start" });
-  }
+  private static start(jobs: TranslateJob[]) {
+    const keys = jobs.map(({ keypath, locale }) => ({ keypath, locale }));
+    this.translatingKeys = [...this.translatingKeys, ...keys];
+    this._onDidChange.fire();
 
-  private static end(keypath: string, locale: string, update = true) {
-    this.translatingKeys = this.translatingKeys.filter(
-      (i) => !(i.keypath === keypath && i.locale === locale),
-    );
-    if (update) this._onDidChange.fire({ keypath, locale, action: "end" });
+    return () => {
+      const ended = new Set(keys);
+      this.translatingKeys = this.translatingKeys.filter((i) => !ended.has(i));
+      this._onDidChange.fire();
+    };
   }
 
   /** What is being translated at the moment. */
@@ -132,39 +128,65 @@ export class Translator {
         cancellable: true,
       },
       async (progress, token) => {
-        jobs.forEach((job) => (job.token = token));
-
         const successJobs: TranslateJob[] = [];
         const failedJobs: [TranslateJob, Error][] = [];
         const cancelledJobs: TranslateJob[] = [];
-        let finished = 0;
         const total = jobs.length;
 
-        const increment = (1 / total) * 100;
-
-        const doJob = async (job: TranslateJob) => {
-          let result: PendingWrite | undefined;
-          const message = `"${job.keypath}" (${job.source}->${job.locale}) ${finished + 1}/${total}`;
-          progress.report({ increment: 0, message });
-          try {
-            result = await this.translateJob(job);
-            if (result) successJobs.push(job);
-            else cancelledJobs.push(job);
-          } catch (err) {
-            failedJobs.push([job, err as Error]);
-          }
-          finished += 1;
-          progress.report({ increment, message });
-          return { result, job };
+        const report = (increment: number) => {
+          const [first] = jobs;
+          const finished =
+            successJobs.length + failedJobs.length + cancelledJobs.length;
+          const message =
+            first && total === 1
+              ? `"${first.keypath}" (${first.source}->${first.locale})`
+              : `${finished}/${total}`;
+          progress.report({ increment: (increment / total) * 100, message });
         };
+        report(0);
 
-        // do translating in batch
-        const parallels = Config.translateParallels;
-        for (const batch of chunk(jobs, parallels)) {
-          const results = await Promise.all(batch.map((job) => doJob(job)));
-          // wait for the files to be written, the next batch may update them too
-          await this.saveTranslations(loader, results);
-        }
+        const controller = new AbortController();
+        const listener = token.onCancellationRequested(() =>
+          controller.abort(),
+        );
+        const queue = new TranslationQueue({
+          translator: this._translator,
+          engines: Config.translateEngines,
+          parallels: Config.translateParallels,
+          signal: controller.signal,
+        });
+
+        // one batch after the other, they may be for the same file
+        let saving = Promise.resolve();
+
+        await Promise.all(
+          this.getBatches(jobs).map(async (batch) => {
+            const results = await this.translateBatch(queue, batch);
+            const translated: TranslatedJob[] = [];
+            const failed: [TranslateJob, Error][] = [];
+
+            batch.forEach(({ job }, index) => {
+              const result = results[index]!;
+              if ("text" in result) translated.push({ job, text: result.text });
+              else if ("error" in result) failed.push([job, result.error]);
+              else cancelledJobs.push(job);
+            });
+            failedJobs.push(...failed);
+
+            saving = saving.then(async () => {
+              try {
+                await this.saveTranslations(loader, translated);
+                successJobs.push(...translated.map(({ job }) => job));
+              } catch (e) {
+                for (const { job } of translated)
+                  failedJobs.push([job, e as Error]);
+              }
+              report(batch.length);
+            });
+            await saving;
+          }),
+        );
+        listener.dispose();
 
         // translating done
         const [job] = successJobs;
@@ -220,7 +242,6 @@ export class Translator {
     nodes: AcceptableTranslateItem[],
     sourceLanguage: string,
     targetLocales?: string[],
-    token?: CancellationToken,
   ): TranslateJob[] {
     const jobs: TranslateJob[] = [];
 
@@ -234,7 +255,6 @@ export class Translator {
           keypath: node.keypath,
           filepath: node.filepath,
           source: sourceLanguage,
-          token,
         });
       }
     };
@@ -246,7 +266,6 @@ export class Translator {
           locale: node.locale,
           keypath: node.keypath,
           source: sourceLanguage,
-          token,
         });
       } else if (node.type === "record") {
         pushRecord(node, true);
@@ -261,92 +280,71 @@ export class Translator {
     return jobs;
   }
 
-  static async translateJob(job: TranslateJob) {
-    const { loader, locale, keypath, filepath, token, source } = job;
-    if (token?.isCancellationRequested) return;
+  /** Messages for the same locale, that an engine can translate at once. */
+  private static getBatches(jobs: TranslateJob[]) {
+    const messages = jobs.map((job) => ({
+      job,
+      keypath: job.keypath,
+      text: this.getValueOfKey(job.loader, job.keypath, job.source),
+    }));
+    return Object.values(groupBy(messages, ({ job }) => job.locale)).flatMap(
+      (group) => splitMessages(group),
+    );
+  }
 
-    if (locale === source)
-      throw new AllyError(ErrorType.translating_same_locale);
+  private static async translateBatch(
+    queue: TranslationQueue,
+    batch: { job: TranslateJob; keypath: string; text: string }[],
+  ): Promise<TranslationResult[]> {
+    const [{ job } = { job: undefined }] = batch;
+    if (!job) return [];
 
-    const value = this.getValueOfKey(loader, keypath, source);
+    const { locale, source } = job;
+    if (locale === source) {
+      const error = new AllyError(ErrorType.translating_same_locale);
+      return batch.map(() => ({ error }));
+    }
 
+    const jobs = batch.map((message) => message.job);
+    Log.info(
+      `🌍 Translating ${jobs.map((i) => `"${i.keypath}"`).join(", ")} (${source}->${locale})`,
+    );
+    const end = this.start(jobs);
     try {
-      Log.info(`🌍 Translating "${keypath}" (${source}->${locale})`);
-      this.start(keypath, locale);
-      const result = await this.translateText(value, source, locale);
-      this.end(keypath, locale);
-
-      if (token?.isCancellationRequested) return;
-
-      const pending: PendingWrite = {
+      return await queue.translate(
+        batch.map(({ keypath, text }) => ({ keypath, text })),
+        source,
         locale,
-        value: result,
-        filepath,
-        keypath,
-      };
-
-      return pending;
-    } catch (e) {
-      this.end(keypath, locale);
-      throw e;
+      );
+    } finally {
+      end();
     }
   }
 
   private static async saveTranslations(
     loader: Loader,
-    results: { result: PendingWrite | undefined; job: TranslateJob }[],
+    translated: TranslatedJob[],
   ) {
-    const now = new Date().toISOString();
-    const translated = results.flatMap(({ job, result }) =>
-      result ? [{ job, result }] : [],
-    );
+    if (!translated.length) return;
 
     if (Config.translateSaveAsCandidates) {
+      const time = new Date().toISOString();
       await Global.reviews.setTranslationCandidates(
-        translated.map(({ job, result }) => ({
+        translated.map(({ job, text }) => ({
           key: job.keypath,
           locale: job.locale,
-          translation: {
-            source: job.source,
-            text: result.value || "",
-            time: now,
-          },
+          translation: { source: job.source, text, time },
         })),
       );
     } else {
-      await loader.write(translated.map((i) => i.result));
+      await loader.write(
+        translated.map(({ job, text }) => ({
+          locale: job.locale,
+          value: text,
+          filepath: job.filepath,
+          keypath: job.keypath,
+        })),
+      );
     }
-  }
-
-  private static async translateText(text: string, from: string, to: string) {
-    const engines = Config.translateEngines;
-    let translation: TranslateResult | undefined;
-
-    const errors: Error[] = [];
-
-    if (!text) return "";
-
-    for (const engine of engines) {
-      try {
-        translation = await this._translator.translate({
-          engine,
-          text,
-          from,
-          to,
-        });
-        if (translation.error) throw translation.error;
-
-        break;
-      } catch (e) {
-        errors.push(e as Error);
-      }
-    }
-
-    const result = translation?.result?.join("\n");
-
-    if (!result)
-      throw errors[0] ?? new AllyError(ErrorType.translating_unknown_error);
-
-    return result;
   }
 }

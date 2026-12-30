@@ -2,19 +2,6 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run Extension",
-      "type": "extensionHost",
-      "request": "launch",
-      "args": [
-        "--extensionDevelopmentPath=${workspaceFolder}",
-        "${workspaceFolder}/examples/by-frameworks/react-i18next",
-        "${workspaceFolder}/examples/by-frameworks/react-i18next/src/App.jsx"
-      ],
-      "outFiles": ["${workspaceFolder}/dist/**/*.cjs"],
-      "sourceMaps": true,
-      "preLaunchTask": "extension - build"
-    },
-    {
       "name": "Run Extension (watch)",
       "type": "extensionHost",
       "request": "launch",
@@ -26,6 +13,19 @@
       "outFiles": ["${workspaceFolder}/dist/**/*.cjs"],
       "sourceMaps": true,
       "preLaunchTask": "extension - watch"
+    },
+    {
+      "name": "Run Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "${workspaceFolder}/examples/by-frameworks/react-i18next",
+        "${workspaceFolder}/examples/by-frameworks/react-i18next/src/App.jsx"
+      ],
+      "outFiles": ["${workspaceFolder}/dist/**/*.cjs"],
+      "sourceMaps": true,
+      "preLaunchTask": "extension - build"
     }
   ]
 }

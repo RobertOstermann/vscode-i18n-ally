@@ -73,6 +73,7 @@ export class DeepL extends TranslateEngine {
   async translate(options: TranslateOptions) {
     try {
       const res: DeepLTranslateRes = await deepl({
+        signal: options.signal,
         method: "POST",
         url: "/translate",
         data: {

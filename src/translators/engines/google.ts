@@ -26,6 +26,7 @@ export class GoogleTranslate extends TranslateEngine {
     };
 
     const { data } = await axios({
+      signal: options.signal,
       method: "GET",
       url: key
         ? `${this.apiRootIfUserSuppliedKey}/language/translate/v2?key=${key}&q=${encodeURIComponent(options.text)}${slugs.from}${slugs.to}&alt=json&format=text`

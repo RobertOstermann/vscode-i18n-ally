@@ -23,6 +23,7 @@ export class LibreTranslate extends TranslateEngine {
         format: "html",
       },
       {
+        signal: options.signal,
         headers: {
           "Content-Type": "application/json",
         },

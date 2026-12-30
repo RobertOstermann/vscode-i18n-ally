@@ -94,12 +94,32 @@ Translate one message from the hover, the quick fixes or the editor, or all miss
 
 | Engine           | Settings (`i18n-ally.translate.*`)                            |
 | ---------------- | ------------------------------------------------------------- |
-| `google`         | The default. `google.apiKey` is optional                      |
+| `claude`         | The default. `claude.model`, `claude.path`                    |
+| `vscode`         | Used when Claude does not work. `vscode.model` is optional    |
+| `google`         | Used when no AI works. `google.apiKey` is optional            |
 | `google-cn`      | None                                                          |
 | `deepl`          | `deepl.apiKey`, and `deepl.useFreeApiEntry` for the free plan |
 | `libretranslate` | `libre.apiRoot`, by default `http://localhost:5000`           |
 | `openai`         | `openai.apiKey`, `openai.apiRoot`, `openai.apiModel`          |
 | `baidu`          | `baidu.appid`, `baidu.apiSecret`                              |
+
+`claude` uses AI through the Claude Code CLI. It has to be installed and logged in, and translations count toward the usage of your account.
+
+`vscode` uses the language models in VS Code, for example of GitHub Copilot. VS Code asks once if the extension may use them. It picks a small model, set `vscode.model` to use another one.
+
+`openai` works with OpenAI, and with every service that has the same API. Set the address, the model, and a key if the service needs one:
+
+```jsonc
+{
+  "i18n-ally.translate.engines": ["openai"],
+  // Ollama. Others are https://openrouter.ai/api/v1
+  // and https://generativelanguage.googleapis.com/v1beta/openai (Gemini)
+  "i18n-ally.translate.openai.apiRoot": "http://localhost:11434",
+  "i18n-ally.translate.openai.apiModel": "the name of your model",
+}
+```
+
+The AI engines translate up to 50 messages with one request. A translation that loses a placeholder like `{name}` is not used, the next engine translates that message.
 
 Put API keys in your user settings, not in the settings of the project, so that you do not commit them. To check translations before they are written to the locale files, turn on `i18n-ally.translate.saveAsCandidates`.
 
@@ -113,7 +133,9 @@ If your code has strings that look like keys but are not, set `i18n-ally.ignoreM
 
 ### Extracting hard-coded strings
 
-Select a text in a script or template and pick **🌍 Extract text into i18n messages** from the quick fixes (<kbd>Cmd/Ctrl</kbd>+<kbd>.</kbd>) to move it to your locale files. The **Hard-coded strings** section of the **Current file** view lists all the texts found in the open file.
+Select a text in a script or template and pick **🌍 Extract text into i18n messages** from the quick fixes (<kbd>Cmd/Ctrl</kbd>+<kbd>.</kbd>) to move it to your locale files. The **Hard-coded strings** section of the **Current file** view lists all the texts found in the open file. **Detect hard-coded strings in current file** marks them in the code and opens the list.
+
+**Extract all hard-coded strings** extracts every text of the open file at once, or of the files and folders that you select in the explorer. It tells you how many it found and asks before it changes and saves the files. Check the changes afterwards: it can also find strings that users never see.
 
 | Setting (`i18n-ally.*`)                         | Description                                                                                                                     |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -251,7 +273,8 @@ Open the Command Palette (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and
 | **Auto-detect locales path**, **Manually configure locales path** | Set the folders with your locale files                  |
 | **Refresh usage report**                                          | Scan the workspace for keys again                       |
 | **Fulfill keys with empty strings**                               | Add missing keys to all locale files, with empty values |
-| **Extract all hard-coded strings (experimental)**                 | Extract every text found in the open file               |
+| **Detect hard-coded strings in current file**                     | Mark and list the texts that are not in locale files    |
+| **Extract all hard-coded strings**                                | Extract every text found in the open file               |
 
 ## Settings
 
@@ -289,7 +312,7 @@ Is something else wrong, or do you have an idea? [Open an issue](https://github.
 
 The extension collects no data. It uses the network for two things only:
 
-- When you translate a message, its text is sent to the translation service you chose.
+- When you translate a message, its text is sent to the translation services in `i18n-ally.translate.engines`: by default to Claude with its key, if the Claude Code CLI is installed, or else to a language model in VS Code, or else to Google Translate. A message that one of them can not translate goes to the next one.
 - Pictures of reviewers come from Gravatar, which receives a hash of their email address. Set `i18n-ally.review.enabled` to `false` to turn off reviews.
 
 ## Contributing

@@ -14,6 +14,7 @@ export enum Commands {
   extract_enable_auto_detect = "i18n-ally.extract-enable-auto-detect",
   extract_ignore = "i18n-ally.extract-ignore",
   detect_hard_strings = "i18n-ally.detect_hard_strings",
+  show_hard_strings = "i18n-ally.show-hard-strings",
   replace_with = "i18n-ally.replace-with",
   copy_key = "i18n-ally.copy-key",
   translate_key = "i18n-ally.translate-key",
