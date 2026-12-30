@@ -29,6 +29,7 @@ export function detect(
     attributes: ATTRS,
     ignoredTags: IGNORED_TAGS,
     vBind: V_BIND,
+    inlineText: INLINE_TEXT,
   } = { ...defaultOptions, ...userOptions };
 
   const detections: DetectionResult[] = [];
@@ -99,7 +100,7 @@ export function detect(
         lastScriptIndex = null;
       },
       ontext(fullText) {
-        if (lastScriptIndex !== null) return;
+        if (!INLINE_TEXT || lastScriptIndex !== null) return;
         if (IGNORED_TAGS.includes(lastTag)) return;
 
         const start = parser.startIndex;

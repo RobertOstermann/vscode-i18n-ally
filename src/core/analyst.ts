@@ -13,6 +13,7 @@ import {
   workspace,
 } from "vscode";
 
+import { i18n } from "@/i18n";
 import { gitignoredGlob } from "@/utils/glob";
 import { getExtOfLanguageId } from "@/utils/languageId";
 import { Log } from "@/utils/log";
@@ -152,7 +153,7 @@ export class Analyst {
     return await window.withProgress(
       {
         location: ProgressLocation.Window,
-        title: "i18n Ally: Scanning key usages",
+        title: i18n.t("prompt.scanning_usages"),
       },
       async () => {
         const filepaths = await this.enumerateDocumentPaths();

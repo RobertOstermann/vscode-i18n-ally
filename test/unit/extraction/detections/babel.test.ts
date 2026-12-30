@@ -11,6 +11,12 @@ describe("detections - babel", () => {
     absolute: true,
   });
 
+  it("finds a string at the start", () => {
+    expect(detect("'Hello world'.trim()")).toMatchObject([
+      { text: "Hello world", start: 0 },
+    ]);
+  });
+
   for (const file of files) {
     const name = basename(file);
 

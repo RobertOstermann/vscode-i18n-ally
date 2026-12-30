@@ -1,7 +1,10 @@
 import { Button } from "@webview/components/ui/Button";
+import { IconButton } from "@webview/components/ui/IconButton";
+import { formatTimeAgo } from "@webview/lib/format";
 import { useEditorState } from "@webview/lib/store";
 import { useTranslate } from "@webview/lib/useTranslate";
 import { vscode } from "@webview/lib/vscode";
+import { cn } from "cn";
 import { Pencil, Quote, SquareCheck } from "lucide-react";
 import { useState } from "react";
 
@@ -11,9 +14,6 @@ import type { EditorRecord } from "@/protocol/messages";
 import { Avatar } from "./Avatar";
 import { CommentForm } from "./CommentForm";
 import { CommentStateIcon } from "./CommentStateIcon";
-
-const rowClass =
-  "mt-1 flex items-center gap-2 rounded-md bg-foreground/4 px-2 py-1 text-xs";
 
 export const Comment = ({
   comment,
@@ -25,6 +25,7 @@ export const Comment = ({
   const t = useTranslate();
   const { config } = useEditorState();
   const [isEditing, setIsEditing] = useState(false);
+  const [now] = useState(() => Date.now());
 
   if (isEditing)
     return (
@@ -39,65 +40,83 @@ export const Comment = ({
   const type = comment.type ?? "comment";
   const isEditable = comment.user?.email === config.user?.email;
 
+  const language = document.documentElement.lang;
+
   return (
-    <div className="flex gap-2 pl-4">
+    <div className="mt-3 flex gap-2.5">
       <Avatar user={comment.user} />
       <div className="min-w-0 grow">
-        <div className={rowClass}>
+        <div className="flex min-h-7 items-center gap-1.5 text-xs">
           <CommentStateIcon state={type} />
-          {comment.comment ? (
-            <span className="grow select-text">{comment.comment}</span>
-          ) : (
-            <span className="grow italic opacity-40">
-              {t(`review.placeholder.${type}`)}
-            </span>
-          )}
-          {isEditable && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditing(true)}
+          <span className="truncate font-medium">
+            {comment.user?.name || t("review.unknown_user")}
+          </span>
+          {comment.time && (
+            <time
+              className="shrink-0 text-muted-foreground"
+              dateTime={comment.time}
+              title={new Date(comment.time).toLocaleString(language)}
             >
-              <Pencil />
-              {t("review.edit")}
-            </Button>
+              {formatTimeAgo(comment.time, language, now)}
+            </time>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hover:bg-approve/40"
-            onClick={() =>
-              vscode.postMessage({
-                type: "review.resolve",
-                keypath,
-                locale,
-                commentId: comment.id,
-              })
-            }
-          >
-            <SquareCheck />
-            {t("review.resolve")}
-          </Button>
-        </div>
-
-        {!record.readonly && comment.suggestion && (
-          <div className={rowClass}>
-            <Quote className="size-4 shrink-0 opacity-60" />
-            <span className="grow select-text">{comment.suggestion}</span>
-            <Button
-              variant="ghost"
-              size="sm"
+          <div className="ml-auto flex shrink-0">
+            {isEditable && (
+              <IconButton
+                label={t("review.edit")}
+                onClick={() => setIsEditing(true)}
+              >
+                <Pencil />
+              </IconButton>
+            )}
+            <IconButton
+              label={t("review.resolve")}
+              className="hover:bg-approve/40"
               onClick={() =>
                 vscode.postMessage({
-                  type: "review.apply-suggestion",
+                  type: "review.resolve",
                   keypath,
                   locale,
                   commentId: comment.id,
                 })
               }
             >
-              {t("review.accept_suggestion")}
-            </Button>
+              <SquareCheck />
+            </IconButton>
+          </div>
+        </div>
+
+        <p
+          className={cn(
+            "break-words whitespace-pre-wrap select-text",
+            !comment.comment && "text-muted-foreground italic",
+          )}
+        >
+          {comment.comment || t(`review.placeholder.${type}`)}
+        </p>
+
+        {comment.suggestion && (
+          <div className="mt-1.5 flex items-center gap-2 rounded-md bg-muted py-1 pr-1 pl-2.5">
+            <Quote className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 grow break-words whitespace-pre-wrap select-text">
+              {comment.suggestion}
+            </span>
+            {!record.readonly && (
+              <Button
+                variant="soft"
+                size="sm"
+                onClick={() =>
+                  vscode.postMessage({
+                    type: "review.apply-suggestion",
+                    keypath,
+                    locale,
+                    commentId: comment.id,
+                  })
+                }
+              >
+                {t("review.accept_suggestion")}
+              </Button>
+            )}
           </div>
         )}
       </div>

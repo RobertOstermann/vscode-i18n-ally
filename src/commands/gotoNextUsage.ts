@@ -2,7 +2,6 @@ import { commands, Range, window } from "vscode";
 
 import { CurrentFile } from "@/core/currentFile";
 import { KeyDetector } from "@/core/keyDetector";
-import type { KeyInDocument } from "@/core/types";
 import type { ExtensionModule } from "@/modules";
 import { EditorPanel } from "@/webview/panel";
 
@@ -19,21 +18,17 @@ function getCurrentUsagePos() {
 
   const current = document.offsetAt(editor.selection.start);
 
-  function getDiff(i: KeyInDocument) {
-    const diff = current - i.start;
-    if (diff < 0) return Infinity;
-    return diff;
-  }
-
-  const last = Array.from(usages.keys).sort(
-    (a, b) => getDiff(a) - getDiff(b),
-  )[0];
-
-  if (!last) return;
-
-  const index = usages.keys.indexOf(last);
+  // the last key that starts before the cursor, -1 when it is before all keys
+  const index = usages.keys.findLastIndex(({ start }) => start <= current);
 
   return { index, usages, document };
+}
+
+/** The position in the list of usages, wrapping around. */
+export function getUsageIndex(index: number, offset: 1 | -1, length: number) {
+  // before the first key, the previous one is the last
+  if (index < 0 && offset < 0) return length - 1;
+  return (index + offset + length) % length;
 }
 
 /**
@@ -47,7 +42,7 @@ function goToUsage(offset: 1 | -1) {
   const { index, usages, document } = result;
   const { length } = usages.keys;
 
-  const keyIndex = (index + offset + length) % length;
+  const keyIndex = getUsageIndex(index, offset, length);
   const key = usages.keys[keyIndex];
   if (!key) return;
 
@@ -56,6 +51,7 @@ function goToUsage(offset: 1 | -1) {
       keyIndex,
       filepath: document.uri.fsPath,
       ...key,
+      key: usages.namespace ? `${usages.namespace}.${key.key}` : key.key,
     });
   } else {
     const range = new Range(

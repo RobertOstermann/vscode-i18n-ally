@@ -12,7 +12,7 @@ export class ReviewTranslationCandidatesItem extends BaseTreeItem {
     public readonly candidate: TranslationCandidateWithMeta,
   ) {
     super(ctx);
-    this.id = candidate.keypath;
+    this.id = `translation-candidate-${candidate.locale}-${candidate.keypath}`;
     this.command = {
       title: i18n.t("review.apply_translation_candidate"),
       command: Commands.review_apply_translation,

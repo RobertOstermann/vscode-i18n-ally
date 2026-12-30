@@ -10,10 +10,11 @@ import { ReviewRequestChangesItem } from "./reviewRequestChangesItem";
 export class ReviewRequestChangesRoot extends BaseTreeItem {
   constructor(
     ctx: ExtensionContext,
+    locale: string,
     public readonly comments: ReviewCommentWithMeta[],
   ) {
     super(ctx);
-    this.id = "review_request_changes";
+    this.id = `review-request-changes-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
   }
 

@@ -1,4 +1,4 @@
-import child_process from "child_process";
+import { exec } from "child_process";
 import path from "path";
 
 import { Config } from "@/core/config";
@@ -61,8 +61,8 @@ export class EcmascriptParser extends Parser {
     return new Promise<any>((resolve, reject) => {
       const cmd = `${tsNode} --dir "${dir}" --transpile-only ${ignored} --compiler-options "${options}" "${loader}" "${filepath}"`;
 
-      console.log(`[i18n-ally] spawn: ${cmd}`);
-      child_process.exec(cmd, (err, stdout) => {
+      Log.info(`⚙️ Running ${cmd}`, 1);
+      exec(cmd, (err, stdout) => {
         if (err) return reject(err);
         try {
           resolve(JSON.parse(stdout.trim()));

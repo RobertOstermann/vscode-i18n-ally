@@ -95,7 +95,7 @@ class ExtractProvider implements CodeActionProvider {
       );
       ignoreByFile.command = {
         command: Commands.extract_ignore,
-        title: ignoreTitle,
+        title: ignoreFileTitle,
         arguments: [diagnostic.detection.text, document],
       };
       ignoreByFile.diagnostics = [diagnostic];

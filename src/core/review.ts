@@ -4,7 +4,7 @@ import { get, set } from "lodash";
 import { nanoid } from "nanoid";
 import path from "path";
 import type { FileSystemWatcher } from "vscode";
-import { EventEmitter, window, workspace } from "vscode";
+import { EventEmitter, workspace } from "vscode";
 
 import { FILEWATCHER_TIMEOUT } from "@/meta";
 import { cleanObject } from "@/utils/cleanObject";
@@ -13,6 +13,7 @@ import { promptEdit } from "@/utils/prompts";
 
 import { Config } from "./config";
 import { CurrentFile } from "./currentFile";
+import { renameEntries } from "./renamedText";
 import type {
   PendingWrite,
   ReviewComment,
@@ -36,7 +37,8 @@ export class Reviews {
     this.filepath = path.join(rootpath, ".vscode/i18n-ally-reviews.yml");
 
     this._fileWatcher = workspace.createFileSystemWatcher(this.filepath);
-    const reload = () => setTimeout(() => this.load(), FILEWATCHER_TIMEOUT);
+    const reload = () =>
+      setTimeout(() => void this.load(), FILEWATCHER_TIMEOUT);
     this._fileWatcher.onDidChange(reload);
     this._fileWatcher.onDidCreate(reload);
     this._fileWatcher.onDidDelete(reload);
@@ -152,6 +154,16 @@ export class Reviews {
     if (value) await this.applyTranslationCandidate(key, locale, value);
   }
 
+  /** Keeps the description, comments and translations of a renamed key. */
+  async renameKey(oldkey: string, newkey: string) {
+    const reviews = renameEntries(this.data.reviews, oldkey, newkey);
+    if (!reviews) return;
+
+    this.data.reviews = reviews;
+    this._onDidChange.fire(undefined);
+    await this.save();
+  }
+
   getReviews(key: string) {
     return this.data.reviews[key] || {};
   }
@@ -239,22 +251,21 @@ export class Reviews {
     }
   }
 
-  async promptEditDescription(keypath: string) {
-    const value = await window.showInputBox({
-      value: this.getDescription(keypath),
-      prompt: `Description for "${keypath}"`,
-      ignoreFocusOut: true,
-    });
-    if (value !== undefined) return this.setDescription(keypath, value);
-  }
-
   private async load() {
     if (fs.existsSync(this.filepath)) {
       if (fs.statSync(this.filepath).mtimeMs === this.mtime) return;
 
       Log.info("📤 Loading review data");
-      const content = await fs.promises.readFile(this.filepath, "utf-8");
-      this.data = (YAML.load(content) as ReviewData | null) || { reviews: {} };
+      try {
+        const content = await fs.promises.readFile(this.filepath, "utf-8");
+        this.data = (YAML.load(content) as ReviewData | null) || {
+          reviews: {},
+        };
+      } catch (e) {
+        // keep what is loaded, the file may be in the middle of a merge
+        Log.error(e);
+        return;
+      }
     } else {
       this.data = { reviews: {} };
     }

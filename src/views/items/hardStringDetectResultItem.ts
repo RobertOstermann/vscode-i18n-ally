@@ -4,6 +4,7 @@ import { Range, TreeItemCollapsibleState } from "vscode";
 import { Commands } from "@/commands/commands";
 import type { ExtractTextOptions } from "@/commands/extractString";
 import type { DetectionResult } from "@/core/types";
+import { i18n } from "@/i18n";
 
 import { BaseTreeItem } from "./base";
 
@@ -42,7 +43,7 @@ export class HardStringDetectResultItem
     );
 
     this.command = {
-      title: "Go To",
+      title: i18n.t("command.go_to_range"),
       command: Commands.go_to_range,
       arguments: [this.detection.document, this.range],
     };

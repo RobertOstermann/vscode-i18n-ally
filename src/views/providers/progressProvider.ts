@@ -28,6 +28,7 @@ export class ProgressProvider implements TreeDataProvider<BaseTreeItem> {
     Global.onDidChangeLoader(throttledRefresh);
     CurrentFile.loader.onDidChange(throttledRefresh);
     Global.onDidChangeEnabled(throttledRefresh);
+    Global.reviews.onDidChange(throttledRefresh);
   }
 
   refresh(): void {

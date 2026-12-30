@@ -1,123 +1,121 @@
+import { AutoTextarea } from "@webview/components/ui/AutoTextarea";
 import { Button } from "@webview/components/ui/Button";
-import { goToKey, useEditorState } from "@webview/lib/store";
+import { IconButton } from "@webview/components/ui/IconButton";
+import { useEditorState } from "@webview/lib/store";
+import { useDraft } from "@webview/lib/useDraft";
 import { useTranslate } from "@webview/lib/useTranslate";
 import { vscode } from "@webview/lib/vscode";
-import { cn } from "cn";
-import { ChevronLeft, ChevronRight, Globe, Menu, Pencil } from "lucide-react";
-import { useState } from "react";
+import { Copy, Globe, Pencil } from "lucide-react";
 
-import type { OpenKeyData } from "@/protocol/messages";
+import type { EditorRecord, OpenKeyData } from "@/protocol/messages";
 
 import { RecordEditor } from "./RecordEditor";
-import { Sidebar } from "./Sidebar";
 
 /** Shows the messages of a key in every locale. */
 export const KeyEditor = ({ data }: { data: OpenKeyData }) => {
   const t = useTranslate();
-  const { activeLocale, config, context, keyIndex } = useEditorState();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { activeLocale, config, translating } = useEditorState();
 
   const { keypath, reviews } = data;
-  const keys = context.keys ?? [];
+  const description = useDraft(reviews.description ?? "", (text) =>
+    vscode.postMessage({
+      type: "review.description",
+      keypath,
+      description: text.trim(),
+    }),
+  );
+
+  const { sourceLanguage } = config;
   const records = config.locales
     .filter((locale) => !config.ignoredLocales.includes(locale))
     .flatMap((locale) => data.records[locale] ?? []);
-  const emptyLocales = records
+  const translated = records.filter(({ value }) => value).length;
+  const isTranslating = (record: EditorRecord) =>
+    translating.some(
+      (i) => i.keypath === record.keypath && i.locale === record.locale,
+    );
+
+  const canTranslate =
+    config.translateWithoutSource || !!data.records[sourceLanguage]?.value;
+  const missingLocales = records
     .filter(
-      ({ locale, readonly, value }) =>
-        !readonly &&
-        !value &&
-        !reviews.locales?.[locale]?.translation_candidate,
+      (record) =>
+        !record.readonly &&
+        !record.value &&
+        record.locale !== sourceLanguage &&
+        !isTranslating(record) &&
+        !reviews.locales?.[record.locale]?.translation_candidate,
     )
     .map(({ locale }) => locale);
 
   return (
-    <div className="flex">
-      {isSidebarOpen && keys.length > 0 && (
-        <Sidebar keys={keys} keyIndex={keyIndex} />
-      )}
+    <div className="mx-auto max-w-4xl p-4">
+      <div className="flex items-start gap-1">
+        <h1 className="min-w-0 py-1 font-mono text-[1.1em] font-semibold break-all select-text">
+          {keypath}
+        </h1>
+        <IconButton
+          label={t("command.copy_key")}
+          onClick={() => vscode.postMessage({ type: "copy-key", keypath })}
+        >
+          <Copy />
+        </IconButton>
+        <IconButton
+          label={t("command.rename_key")}
+          onClick={() => vscode.postMessage({ type: "rename-key", keypath })}
+        >
+          <Pencil />
+        </IconButton>
+      </div>
 
-      <div className="min-w-0 grow">
-        <div className="p-3">
-          {keys.length > 0 && (
-            <div className="mb-4 flex gap-2">
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              >
-                <Menu />
-              </Button>
-              <Button
-                variant="soft"
-                size="sm"
-                disabled={keyIndex <= 0}
-                onClick={() => goToKey(keyIndex - 1)}
-              >
-                <ChevronLeft />
-              </Button>
-              <Button
-                variant="soft"
-                size="sm"
-                disabled={keyIndex >= keys.length - 1}
-                onClick={() => goToKey(keyIndex + 1)}
-              >
-                <ChevronRight />
-              </Button>
-            </div>
-          )}
+      <AutoTextarea
+        className="-ml-2.5 border-transparent bg-transparent hover:bg-input"
+        aria-label={t("editor.add_description")}
+        placeholder={t("editor.add_description")}
+        {...description.fieldProps}
+      />
 
-          <div className="flex items-center gap-1 pr-28 font-mono opacity-80">
-            <span className="break-all select-text">&quot;{keypath}&quot;</span>
+      <div className="mt-2 mb-4 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full bg-success"
+            style={{
+              width: `${records.length ? (translated / records.length) * 100 : 0}%`,
+            }}
+          />
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {t("editor.progress", translated, records.length)}
+        </span>
+        {missingLocales.length > 0 && (
+          <span
+            className="ml-auto"
+            title={canTranslate ? undefined : t("editor.no_source")}
+          >
             <Button
-              variant="ghost"
               size="sm"
-              className="px-1.5 opacity-50 hover:opacity-100"
+              disabled={!canTranslate}
               onClick={() =>
-                vscode.postMessage({ type: "rename-key", keypath })
+                vscode.postMessage({
+                  type: "translate",
+                  data: { keypath, locales: missingLocales },
+                })
               }
             >
-              <Pencil />
+              <Globe />
+              {t("editor.translate_all_missing")} ({missingLocales.length})
             </Button>
-          </div>
+          </span>
+        )}
+      </div>
 
-          <button
-            type="button"
-            className={cn(
-              "my-1 min-w-24 rounded-md p-1.5 text-left outline-none hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-ring",
-              !reviews.description && "italic opacity-50",
-            )}
-            onClick={() =>
-              vscode.postMessage({ type: "review.description", keypath })
-            }
-          >
-            {reviews.description || t("editor.add_description")}
-          </button>
-
-          {emptyLocales.length > 0 && (
-            <div>
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() =>
-                  vscode.postMessage({
-                    type: "translate",
-                    data: { keypath, locales: emptyLocales },
-                  })
-                }
-              >
-                <Globe />
-                {t("editor.translate_all_missing")} ({emptyLocales.length})
-              </Button>
-            </div>
-          )}
-        </div>
-
+      <div className="space-y-3">
         {records.map((record) => (
           <RecordEditor
-            // a draft belongs to one key
-            key={`${keypath}:${record.locale}`}
+            key={record.locale}
+            canTranslate={canTranslate}
             isActive={activeLocale === record.locale}
+            isTranslating={isTranslating(record)}
             record={record}
             review={reviews.locales?.[record.locale]}
           />

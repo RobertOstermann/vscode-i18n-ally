@@ -306,18 +306,15 @@ export class Global {
   }
 
   private static async updateRootPath() {
-    const editor = window.activeTextEditor;
+    const resource = window.activeTextEditor?.document.uri;
     let rootpath = "";
 
-    if (
-      !editor ||
-      !workspace.workspaceFolders ||
-      workspace.workspaceFolders.length === 0
-    )
-      return;
+    if (!workspace.workspaceFolders?.length) return;
 
-    const resource = editor.document.uri;
-    if (resource.scheme === "file") {
+    // without an open file, stay where we are, or start with the first folder
+    if (!resource && this._rootpath) return;
+
+    if (resource?.scheme === "file") {
       const folder = workspace.getWorkspaceFolder(resource);
       if (folder) {
         this._currentWorkspaceFolder = folder;

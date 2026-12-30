@@ -1,6 +1,7 @@
 import { parse } from "@babel/parser";
 // @ts-ignore
 import traverse from "@babel/traverse";
+import { isNil } from "lodash";
 
 import type { DetectionResult } from "@/core/types";
 import {
@@ -45,7 +46,7 @@ export function detect(
     const fullStart = path?.node?.start;
     const fullEnd = path?.node?.end;
 
-    if (!fullStart || !fullEnd) return;
+    if (isNil(fullStart) || isNil(fullEnd)) return;
 
     if (isIgnored(fullStart, fullEnd)) return;
 
@@ -72,7 +73,7 @@ export function detect(
     const fullStart = path?.node?.start ?? path?.start;
     const fullEnd = path?.node?.end ?? path?.end;
 
-    if (!fullStart || !fullEnd) return;
+    if (isNil(fullStart) || isNil(fullEnd)) return;
 
     ignores.push([fullStart, fullEnd]);
   }

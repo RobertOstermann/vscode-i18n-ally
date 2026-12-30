@@ -1,11 +1,20 @@
 import { AutoTextarea } from "@webview/components/ui/AutoTextarea";
-import { Button } from "@webview/components/ui/Button";
-import { setActiveLocale, useEditorState } from "@webview/lib/store";
+import { Badge } from "@webview/components/ui/Badge";
+import { IconButton } from "@webview/components/ui/IconButton";
+import { getLocaleName } from "@webview/lib/format";
+import { updateState, useEditorState } from "@webview/lib/store";
+import { useDraft } from "@webview/lib/useDraft";
 import { useTranslate } from "@webview/lib/useTranslate";
 import { vscode } from "@webview/lib/vscode";
 import { cn } from "cn";
-import { Globe, MessageSquarePlus, PencilOff } from "lucide-react";
-import { useState } from "react";
+import {
+  FileSymlink,
+  Globe,
+  LoaderCircle,
+  MessageSquarePlus,
+} from "lucide-react";
+import type { KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { EditorRecord, LocaleReview } from "@/protocol/messages";
 import { getCommentState } from "@/utils/shared";
@@ -16,132 +25,164 @@ import { CommentStateIcon } from "./CommentStateIcon";
 import { Flag } from "./Flag";
 import { TranslationCandidate } from "./TranslationCandidate";
 
-/** Text that is not saved yet, and the saved text it was made from. */
-interface Draft {
-  text: string;
-  base: string;
-}
+const saveKeys = navigator.userAgent.includes("Mac") ? "⌘Enter" : "Ctrl+Enter";
+
+/** Puts the focus on the next message that can be edited, if there is one. */
+const focusNext = (textarea: HTMLTextAreaElement) => {
+  const all = Array.from(
+    document.querySelectorAll<HTMLTextAreaElement>(
+      "textarea[data-message]:not([readonly])",
+    ),
+  );
+  const next = all[all.indexOf(textarea) + 1];
+  if (next) next.focus();
+  else textarea.blur();
+};
 
 /** Edits the message of one locale. It is saved when it loses the focus. */
 export const RecordEditor = ({
+  canTranslate,
   isActive,
+  isTranslating,
   record,
   review,
 }: {
+  /** Whether there is a source message */
+  canTranslate: boolean;
   isActive: boolean;
+  isTranslating: boolean;
   record: EditorRecord;
   review?: LocaleReview;
 }) => {
   const t = useTranslate();
   const { config } = useEditorState();
-  const [draft, setDraft] = useState<Draft>();
-  const [isFocused, setIsFocused] = useState(false);
   const [isReviewing, setIsReviewing] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
 
-  // A draft is done when the file changed, unless the user is still typing
-  const isDraft = draft && (isFocused || draft.base === record.value);
-  const value = isDraft ? draft.text : record.value;
+  const { keypath, locale } = record;
+  const { fieldProps, isChanged, isFocused } = useDraft(record.value, (value) =>
+    vscode.postMessage({ type: "edit", data: { keypath, locale, value } }),
+  );
 
+  // the extension can open a key at a locale
+  useEffect(() => {
+    if (isActive) cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isActive]);
+
+  const isSource = locale === config.sourceLanguage;
+  const isDisplay = locale === config.displayLanguage && !isSource;
   const candidate = review?.translation_candidate;
   const comments = (review?.comments ?? []).filter((i) => !i.resolved);
-  const { keypath, locale } = record;
 
-  const onFocus = () => {
-    setIsFocused(true);
-    setDraft(undefined);
-    setActiveLocale(locale);
-  };
-
-  const onBlur = () => {
-    setIsFocused(false);
-    if (value === record.value) return;
-    setDraft({ text: value, base: record.value });
-    vscode.postMessage({ type: "edit", data: { keypath, locale, value } });
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      focusNext(event.currentTarget);
+    } else {
+      fieldProps.onKeyDown(event);
+    }
   };
 
   return (
-    <div
+    <section
+      ref={cardRef}
+      aria-label={locale}
       className={cn(
-        "mt-2 border-l-2 border-transparent pr-3 pl-2.5",
-        isActive && "border-foreground",
+        "rounded-lg border bg-card p-2.5",
+        isActive && "border-ring",
       )}
     >
-      <div
-        className={cn(
-          "flex items-center gap-2 rounded-md bg-foreground/7 p-1.5",
-          isActive && candidate && "rounded-b-none",
-        )}
-      >
+      <div className="mb-1.5 flex min-h-7 items-center gap-2">
         <Flag locale={locale} />
-        <AutoTextarea
-          aria-label={locale}
-          placeholder={t("editor.empty")}
-          readOnly={record.readonly}
-          value={value}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          onChange={(event) =>
-            setDraft({ text: event.target.value, base: record.value })
-          }
-        />
-
-        {isActive && (
-          <div className="flex shrink-0 items-center gap-2">
-            {record.readonly && <PencilOff className="size-3.5 opacity-40" />}
-            {!record.readonly &&
-              !candidate &&
-              locale !== config.sourceLanguage && (
-                <Button
-                  variant="soft"
-                  size="sm"
-                  onClick={() =>
-                    vscode.postMessage({
-                      type: "translate",
-                      data: { keypath, locale },
-                    })
-                  }
-                >
-                  <Globe />
-                  {t("editor.translate")}
-                </Button>
-              )}
-            {config.review && (
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() => setIsReviewing(!isReviewing)}
-              >
-                <MessageSquarePlus />
-                {t("review.review")}
-              </Button>
-            )}
-          </div>
+        <span className="font-mono text-xs font-semibold">{locale}</span>
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
+          {getLocaleName(locale, document.documentElement.lang)}
+        </span>
+        {isSource && <Badge>{t("editor.source")}</Badge>}
+        {isDisplay && <Badge variant="outline">{t("editor.display")}</Badge>}
+        {record.readonly && (
+          <Badge variant="outline">{t("editor.readonly")}</Badge>
+        )}
+        {!record.value && !candidate && (
+          <Badge variant="warning">{t("editor.missing")}</Badge>
         )}
 
-        {config.review && (
-          <div className="flex shrink-0 items-center gap-1">
-            {!isActive && candidate && (
-              <Globe className="size-4 shrink-0 opacity-30" />
-            )}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          {config.review && (
             <CommentStateIcon state={getCommentState(comments)} />
-          </div>
-        )}
+          )}
+          {!record.readonly && !isSource && (
+            <IconButton
+              label={t(
+                isTranslating ? "editor.translating" : "editor.translate",
+              )}
+              tooltip={canTranslate ? undefined : t("editor.no_source")}
+              disabled={isTranslating || !canTranslate}
+              onClick={() =>
+                vscode.postMessage({
+                  type: "translate",
+                  data: { keypath, locale },
+                })
+              }
+            >
+              {isTranslating ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <Globe />
+              )}
+            </IconButton>
+          )}
+          {config.review && (
+            <IconButton
+              label={t("review.review")}
+              aria-pressed={isReviewing}
+              onClick={() => setIsReviewing(!isReviewing)}
+            >
+              <MessageSquarePlus />
+            </IconButton>
+          )}
+          {record.filepath && (
+            <IconButton
+              label={t("editor.open_file")}
+              onClick={() =>
+                vscode.postMessage({ type: "open-file", keypath, locale })
+              }
+            >
+              <FileSymlink />
+            </IconButton>
+          )}
+        </div>
       </div>
 
-      {isActive && candidate && (
+      <AutoTextarea
+        data-message
+        aria-label={locale}
+        placeholder={t("editor.empty")}
+        readOnly={record.readonly}
+        {...fieldProps}
+        onFocus={() => {
+          fieldProps.onFocus();
+          updateState({ activeLocale: locale });
+        }}
+        onKeyDown={onKeyDown}
+      />
+      {isFocused && isChanged && (
+        <p className="mt-1 text-right text-[11px] text-muted-foreground">
+          {t("editor.save_hint", saveKeys)}
+        </p>
+      )}
+
+      {candidate && (
         <TranslationCandidate candidate={candidate} record={record} />
       )}
 
-      {config.review && (isActive || isReviewing) && (
-        <>
-          {comments.map((comment) => (
-            <Comment key={comment.id} comment={comment} record={record} />
-          ))}
-          {isReviewing && (
-            <CommentForm record={record} onDone={() => setIsReviewing(false)} />
-          )}
-        </>
+      {config.review &&
+        comments.map((comment) => (
+          <Comment key={comment.id} comment={comment} record={record} />
+        ))}
+      {config.review && isReviewing && (
+        <CommentForm record={record} onDone={() => setIsReviewing(false)} />
       )}
-    </div>
+    </section>
   );
 };

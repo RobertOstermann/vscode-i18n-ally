@@ -21,6 +21,7 @@ const context: HostMessage = {
       start: index,
       end: index,
       quoted: true,
+      missing: 0,
     })),
   },
 };

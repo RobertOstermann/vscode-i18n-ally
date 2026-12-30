@@ -41,7 +41,15 @@ export class JsonParser extends Parser {
   parseAST(text: string) {
     if (!text || !text.trim()) return [];
 
-    return Object.entries<any>(JsonMap.parse(text).pointers)
+    let pointers: Record<string, any>;
+    try {
+      ({ pointers } = JsonMap.parse(text));
+    } catch {
+      // not valid at the moment, for example while someone is typing
+      return [];
+    }
+
+    return Object.entries(pointers)
       .filter(([pointer]) => pointer)
       .map(([pointer, position]): KeyInDocument => {
         return {

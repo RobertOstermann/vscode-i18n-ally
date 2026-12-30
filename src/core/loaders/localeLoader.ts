@@ -11,6 +11,7 @@ import { Config } from "@/core/config";
 import { AllyError, ErrorType } from "@/core/errors";
 import { Global } from "@/core/global";
 import { LocaleTree } from "@/core/nodes";
+import { getRenamedText } from "@/core/renamedText";
 import type { DirStructure, ParsedFile, PendingWrite } from "@/core/types";
 import { TargetPickingStrategy } from "@/core/types";
 import { i18n } from "@/i18n";
@@ -31,9 +32,9 @@ type FileChangeType = "create" | "change" | "delete";
 
 export class LocaleLoader extends Loader {
   private _files: Record<string, ParsedFile> = {};
-  private _path_matchers: { regex: RegExp; matcher: string }[] = [];
-  private _dir_structure: DirStructure = "file";
-  private _locale_dirs: string[] = [];
+  private _pathMatchers: { regex: RegExp; matcher: string }[] = [];
+  private _dirStructure: DirStructure = "file";
+  private _localeDirs: string[] = [];
 
   constructor(public readonly rootpath: string) {
     super(`[LOCALE]${rootpath}`);
@@ -42,15 +43,15 @@ export class LocaleLoader extends Loader {
   async init() {
     if (await this.findLocaleDirs()) {
       Log.info(`🚀 Initializing loader "${this.rootpath}"`);
-      this._dir_structure = await this.guessDirStructure();
-      Log.info(`📂 Directory structure: ${this._dir_structure}`);
+      this._dirStructure = await this.guessDirStructure();
+      Log.info(`📂 Directory structure: ${this._dirStructure}`);
 
       if (Config._pathMatcher)
         Log.info(`🗃 Custom Path Matcher: ${Config._pathMatcher}`);
 
-      this._path_matchers = Global.getPathMatchers(this._dir_structure);
+      this._pathMatchers = Global.getPathMatchers(this._dirStructure);
       Log.info(
-        `🗃 Path Matcher Regex: ${this._path_matchers.map((i) => i.regex)}`,
+        `🗃 Path Matcher Regex: ${this._pathMatchers.map((i) => i.regex)}`,
       );
       await this.loadAll();
     }
@@ -137,7 +138,7 @@ export class LocaleLoader extends Loader {
     const config = Global.dirStructure;
     if (config !== "auto") return config;
 
-    const dir = this._locale_dirs[0];
+    const dir = this._localeDirs[0];
 
     const dirnames = await fg("*", {
       onlyDirectories: true,
@@ -211,7 +212,7 @@ export class LocaleLoader extends Loader {
         : ".";
       const [prefixKey = ""] = keypath.split(splitSymbol);
       const matched = this.findBestMatchFile(
-        `${this._locale_dirs}/${prefixKey}`,
+        `${this._localeDirs}/${prefixKey}`,
         paths,
       );
       if (matched.includes(prefixKey)) return matched;
@@ -404,29 +405,60 @@ export class LocaleLoader extends Loader {
 
     const locations = await Analyst.getAllOccurrenceLocations(oldkey);
 
-    for (const location of locations)
-      edit.replace(location.uri, location.range, newkey);
+    for (const { uri, range } of locations) {
+      const document = await workspace.openTextDocument(uri);
+      const text = document.getText(range);
+      edit.replace(uri, range, getRenamedText(text, oldkey, newkey));
+    }
 
-    this.renameKeyInLocales(oldkey, newkey);
+    await this.renameKeyInLocales(oldkey, newkey);
+    try {
+      await Global.reviews.renameKey(oldkey, newkey);
+    } catch (e) {
+      // the messages have their new name, so the code needs it too
+      Log.error(e);
+    }
 
     return edit;
   }
 
   async renameKeyInLocales(oldkey: string, newkey: string) {
     const writes = Object.entries(this._files).flatMap(([filepath, file]) => {
-      const value = get(file.value, oldkey);
+      const oldpath = this.getPathInFile(oldkey, file);
+      const value =
+        oldpath === undefined ? undefined : get(file.value, oldpath);
       if (value === undefined) return [];
 
       const { locale } = file;
+      // the namespace is a part of the key, a new one is another file
+      const target =
+        this.getPathInFile(newkey, file) === undefined
+          ? this.files.find(
+              (f) =>
+                f.locale === locale &&
+                f.namespace &&
+                this.getPathInFile(newkey, f) !== undefined,
+            )
+          : file;
+      if (!target)
+        throw new Error(i18n.t("prompt.no_file_for_key", newkey, locale));
+
       return [
         { value: undefined, keypath: oldkey, filepath, locale },
-        { value, keypath: newkey, filepath, locale },
+        { value, keypath: newkey, filepath: target.filepath, locale },
       ];
     });
 
     if (!writes.length) return;
 
     await this.write(writes);
+  }
+
+  /** The path of a key inside a file, when the file can hold it. */
+  private getPathInFile(keypath: string, { namespace }: ParsedFile) {
+    if (!Global.namespaceEnabled || !namespace) return keypath;
+    if (!keypath.startsWith(`${namespace}.`)) return undefined;
+    return keypath.slice(namespace.length + 1);
   }
 
   getNamespaceFromFilepath(filepath: string) {
@@ -437,7 +469,7 @@ export class LocaleLoader extends Loader {
     const fullpath = path.resolve(dirpath, relativePath);
     const ext = path.extname(relativePath);
 
-    const pathMatcher = this._path_matchers.find((r) =>
+    const pathMatcher = this._pathMatchers.find((r) =>
       r.regex.test(relativePath),
     );
     if (!pathMatcher) return;
@@ -494,9 +526,8 @@ export class LocaleLoader extends Loader {
 
       return true;
     } catch (e) {
-      Log.info(`🐛 Failed to load ${e}`, 2);
-
-      console.error(e);
+      Log.info(`🐛 Failed to load ${relativePath}`, 2);
+      Log.error(e, false);
     }
   }
 
@@ -537,7 +568,9 @@ export class LocaleLoader extends Loader {
   }
 
   private getRelativePath(filepath: string) {
-    let dirpath = this._locale_dirs.find((dir) => filepath.startsWith(dir));
+    let dirpath = this._localeDirs.find((dir) =>
+      filepath.startsWith(dir + path.sep),
+    );
     if (!dirpath) return;
 
     let relative = path.relative(dirpath, filepath);
@@ -650,26 +683,26 @@ export class LocaleLoader extends Loader {
 
   private async findLocaleDirs() {
     this._files = {};
-    this._locale_dirs = [];
+    this._localeDirs = [];
     const localesPaths = this.localesPaths;
     if (localesPaths?.length) {
       try {
-        const _locale_dirs = await fg(localesPaths, {
+        const localeDirs = await fg(localesPaths, {
           cwd: this.rootpath,
           onlyDirectories: true,
         });
 
-        if (localesPaths.includes(".")) _locale_dirs.push(".");
+        if (localesPaths.includes(".")) localeDirs.push(".");
 
-        this._locale_dirs = uniq(
-          _locale_dirs.map((p) => path.resolve(this.rootpath, p)),
+        this._localeDirs = uniq(
+          localeDirs.map((p) => path.resolve(this.rootpath, p)),
         );
       } catch (e) {
         Log.error(e);
       }
     }
 
-    if (this._locale_dirs.length === 0) {
+    if (this._localeDirs.length === 0) {
       Log.info("\n⚠ No locales paths.");
       return false;
     }
@@ -678,7 +711,7 @@ export class LocaleLoader extends Loader {
   }
 
   private async loadAll(watch = true) {
-    for (const pathname of this._locale_dirs) {
+    for (const pathname of this._localeDirs) {
       try {
         Log.info(`\n📂 Loading locales under ${pathname}`);
         await this.loadDirectory(pathname);

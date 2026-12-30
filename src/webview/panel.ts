@@ -1,5 +1,5 @@
-import path from "path";
-import type { ExtensionContext, WebviewPanel } from "vscode";
+import { debounce } from "lodash";
+import type { ExtensionContext, TextDocument, WebviewPanel } from "vscode";
 import {
   Disposable,
   env,
@@ -12,96 +12,88 @@ import {
   workspace,
 } from "vscode";
 
+import { renameKey } from "@/commands/manipulations/renameKey";
 import { Config } from "@/core/config";
 import { CurrentFile } from "@/core/currentFile";
 import { Global } from "@/core/global";
 import { KeyDetector } from "@/core/keyDetector";
+import type { LocaleNode } from "@/core/nodes";
+import { Translator } from "@/core/translator";
 import { i18n } from "@/i18n";
 import { EXT_EDITOR_ID } from "@/meta";
 import { Protocol } from "@/protocol";
-import type { EditorContext, NavigateKeyData } from "@/protocol/messages";
+import type {
+  EditorContext,
+  KeySummary,
+  NavigateKeyData,
+  WebviewMessage,
+} from "@/protocol/messages";
 
 import { buildEditorHtml, createNonce } from "./html";
 
+const LIST_DEBOUNCE_DELAY = 200;
+
 export class EditorPanel {
-  /** Track the currently panel. Only allow a single panel to exist at a time. */
-  public static currentPanel: EditorPanel | undefined;
-  private static _onDidChanged = new EventEmitter<boolean>();
-  public static onDidChange = EditorPanel._onDidChanged.event;
+  /** Only a single panel can exist at a time. */
+  static currentPanel: EditorPanel | undefined;
+  private static readonly _onDidChange = new EventEmitter<boolean>();
+  static readonly onDidChange = EditorPanel._onDidChange.event;
 
   private readonly _panel: WebviewPanel;
   private readonly _protocol: Protocol;
-  private readonly _ctx: ExtensionContext;
-  private _disposables: Disposable[] = [];
-  private _editing_key: string | undefined;
-  private _mode: "standalone" | "currentFile" = "standalone";
+  private readonly _disposables: Disposable[] = [];
+  private _editingKey: string | undefined;
+  /** The file whose keys are in the list */
+  private _document: TextDocument | undefined;
 
-  get mode() {
-    return this._mode;
-  }
-
-  set mode(v) {
-    if (this._mode !== v) this._mode = v;
-  }
-
-  public static createOrShow(ctx: ExtensionContext, column?: ViewColumn) {
+  static createOrShow(ctx: ExtensionContext, column?: ViewColumn) {
     const panel = this.revive(ctx, undefined, column);
-    panel.reveal(column || panel._panel.viewColumn);
+    panel.reveal(column);
     return panel;
   }
 
-  public static revive(
+  /** Uses a panel that VS Code restored, or creates one. */
+  static revive(
     ctx: ExtensionContext,
     panel?: WebviewPanel,
     column?: ViewColumn,
   ) {
     if (!EditorPanel.currentPanel) {
       EditorPanel.currentPanel = new EditorPanel(ctx, panel, column);
-      EditorPanel._onDidChanged.fire(true);
+      EditorPanel._onDidChange.fire(true);
     }
 
     return EditorPanel.currentPanel;
   }
 
   private constructor(
-    ctx: ExtensionContext,
+    private readonly _ctx: ExtensionContext,
     panel?: WebviewPanel,
     column?: ViewColumn,
   ) {
-    this._ctx = ctx;
     this._panel =
       panel ||
       window.createWebviewPanel(
         EXT_EDITOR_ID,
         i18n.t("editor.title"),
         column || ViewColumn.Active,
-        {
-          enableScripts: true,
-          localResourceRoots: [
-            Uri.joinPath(this._ctx.extensionUri, "res"),
-            Uri.joinPath(this._ctx.extensionUri, "dist/webview"),
-          ],
-          retainContextWhenHidden: true,
-        },
+        { retainContextWhenHidden: true },
       );
 
-    const webview = this._panel.webview;
+    const { webview } = this._panel;
+    webview.options = {
+      enableScripts: true,
+      localResourceRoots: [
+        Uri.joinPath(_ctx.extensionUri, "res"),
+        Uri.joinPath(_ctx.extensionUri, "dist/webview"),
+      ],
+    };
 
     this._protocol = new Protocol(
       async (message) => {
-        if (message.type === "switch-to") this.openKey(message.keypath);
-        else this._panel.webview.postMessage(message);
+        await webview.postMessage(message);
       },
-      async (message) => {
-        switch (message.type) {
-          case "webview.refresh":
-            this.init();
-            break;
-          case "navigate-key":
-            this.navigateKey(message.data);
-            break;
-        }
-      },
+      (message) => this.handleMessage(message),
       {
         get extendConfig() {
           return {
@@ -113,102 +105,137 @@ export class EditorPanel {
       },
     );
 
-    // Listen for when the panel is disposed
-    // This happens when the user closes the panel or when the panel is closed programatically
-    this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
+    const updateLists = debounce(() => {
+      // the locales may be other ones
+      this._protocol.updateConfig();
+      this.sendKeys();
+      this.sendCurrentFileContext();
+    }, LIST_DEBOUNCE_DELAY);
 
-    // Handle messages from the webview
-    this._panel.webview.onDidReceiveMessage(
-      (msg) => this._protocol.handleMessages(msg),
-      null,
-      this._disposables,
-    );
-
-    CurrentFile.loader.onDidChange(
-      () => {
-        if (this._editing_key) this.openKey(this._editing_key);
-      },
-      null,
-      this._disposables,
-    );
-
-    workspace.onDidChangeConfiguration(
-      () => this._protocol.updateConfig(),
-      null,
-      this._disposables,
-    );
-
-    Global.reviews.onDidChange(
-      (keypath?: string) => {
-        if (this._editing_key && (!keypath || this._editing_key === keypath))
-          this.openKey(this._editing_key);
-      },
-      null,
-      this._disposables,
+    this._disposables.push(
+      // the user closes the panel, or the extension does
+      this._panel.onDidDispose(() => this.dispose()),
+      webview.onDidReceiveMessage((message) =>
+        this._protocol.handleMessages(message),
+      ),
+      CurrentFile.loader.onDidChange(() => {
+        if (this._editingKey) this.openKey(this._editingKey);
+        updateLists();
+      }),
+      new Disposable(() => updateLists.cancel()),
+      workspace.onDidChangeConfiguration(() => updateLists()),
+      Global.reviews.onDidChange((keypath) => {
+        if (this._editingKey && (!keypath || this._editingKey === keypath))
+          this.openKey(this._editingKey);
+      }),
+      Translator.onDidChange(() => this.sendTranslating()),
     );
 
     this.init();
   }
 
-  private reveal(column?: ViewColumn) {
-    column =
-      column ||
-      (window.activeTextEditor
-        ? window.activeTextEditor.viewColumn
-        : undefined);
-    this._panel.reveal(column);
+  private async handleMessage(message: WebviewMessage) {
+    switch (message.type) {
+      case "ready":
+        this._protocol.updateI18nMessages();
+        this.sendKeys();
+        this.sendCurrentFileContext();
+        this.sendTranslating();
+        if (this._editingKey) this.openKey(this._editingKey);
+        break;
+      case "webview.refresh":
+        this.init();
+        break;
+      case "navigate-key":
+        await this.navigateKey(message.data);
+        break;
+      case "open-key":
+        this.openKey(message.keypath);
+        break;
+      case "rename-key": {
+        const keypath = await renameKey(message.keypath);
+        if (keypath) this.openKey(keypath);
+        break;
+      }
+    }
   }
 
-  public setContext(context: EditorContext = {}) {
+  private reveal(column?: ViewColumn) {
+    this._panel.reveal(
+      column || this._panel.viewColumn || window.activeTextEditor?.viewColumn,
+    );
+  }
+
+  private setContext(context: EditorContext) {
+    this._protocol.postMessage({ type: "context", data: context });
+  }
+
+  private getSummary(key: string, node?: LocaleNode): KeySummary {
+    const locales = Global.getVisibleLocales(CurrentFile.loader.locales);
+    return {
+      key,
+      value: CurrentFile.loader.getValueByKey(
+        key,
+        Config.displayLanguage,
+        Config.annotationMaxLength,
+      ),
+      missing: locales.filter((locale) => !node?.getValue(locale)).length,
+    };
+  }
+
+  private sendKeys() {
+    const nodes = Object.entries(CurrentFile.loader.flattenLocaleTree);
     this._protocol.postMessage({
-      type: "context",
-      data: context,
+      type: "keys",
+      data: nodes.map(([key, node]) => this.getSummary(key, node)),
     });
   }
 
-  public sendCurrentFileContext() {
-    if (this.mode === "standalone") this.setContext({});
-
-    const doc = window.activeTextEditor?.document;
-
-    if (!doc || !Global.isLanguageIdSupported(doc.languageId)) return false;
-
-    let keys = KeyDetector.getKeys(doc) || [];
-    if (!keys.length) return false;
-
-    keys = keys.map((k) => ({
-      ...k,
-      value: CurrentFile.loader.getValueByKey(k.key),
-    }));
-
-    const context = {
-      filepath: doc.uri.fsPath,
-      keys,
-    };
-
-    this.setContext(context);
-    return true;
+  private sendTranslating() {
+    this._protocol.postMessage({
+      type: "translating",
+      data: [...Translator.current],
+    });
   }
 
-  public openKey(keypath: string, locale?: string, index?: number) {
+  /** Lists the keys of the active file, or of the last one that was. */
+  sendCurrentFileContext() {
+    const active = window.activeTextEditor?.document;
+    if (active && Global.isLanguageIdSupported(active.languageId))
+      this._document = active;
+
+    const document = this._document;
+    if (!document || document.isClosed) return this.setContext({});
+
+    this.setContext({
+      filepath: document.uri.fsPath,
+      keys: KeyDetector.getKeys(document).map((key) => ({
+        ...key,
+        ...this.getSummary(key.key, CurrentFile.loader.getNodeByKey(key.key)),
+      })),
+    });
+  }
+
+  openKey(keypath: string, locale?: string, index?: number) {
     const node = CurrentFile.loader.getNodeByKey(keypath, true);
-    if (node) {
-      this._editing_key = keypath;
-      this._protocol.postMessage({
-        type: "route",
-        route: "open-key",
-        data: {
-          locale,
-          keypath,
-          records: CurrentFile.loader.getShadowLocales(node),
-          reviews: Global.reviews.getReviews(keypath),
-          keyIndex: index,
-        },
-      });
-      this.sendCurrentFileContext();
-    } else {
-      // TODO: Error
+    if (!node) {
+      if (this._editingKey !== keypath)
+        window.showInformationMessage(i18n.t("prompt.key_is_group", keypath));
+      return;
     }
+
+    this._editingKey = keypath;
+    this._protocol.postMessage({
+      type: "route",
+      route: "open-key",
+      data: {
+        locale,
+        keypath,
+        records: CurrentFile.loader.getShadowLocales(node),
+        reviews: Global.reviews.getReviews(keypath),
+        keyIndex: index,
+      },
+    });
   }
 
   async navigateKey(data: NavigateKeyData) {
@@ -224,20 +251,19 @@ export class EditorPanel {
     editor.revealRange(editor.selection, TextEditorRevealType.InCenter);
   }
 
-  public dispose() {
+  dispose() {
+    if (EditorPanel.currentPanel !== this) return;
     EditorPanel.currentPanel = undefined;
 
     this._panel.dispose();
-
     Disposable.from(...this._disposables).dispose();
 
-    EditorPanel._onDidChanged.fire(false);
+    EditorPanel._onDidChange.fire(false);
   }
 
-  init() {
-    this._panel.iconPath = Uri.file(
-      path.join(this._ctx.extensionPath, "res/logo.svg"),
-    );
+  private init() {
+    this._protocol.ready = false;
+    this._panel.iconPath = Uri.joinPath(this._ctx.extensionUri, "res/logo.svg");
 
     const { webview } = this._panel;
     const getUri = (file: string) =>
@@ -255,7 +281,6 @@ export class EditorPanel {
       scriptUri: getUri("main.js"),
       styleUri: getUri("main.css"),
     });
-    this._protocol.updateI18nMessages();
   }
 
   /** Whether the page has loaded. */

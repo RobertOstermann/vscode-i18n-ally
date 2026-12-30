@@ -21,7 +21,7 @@ export interface ExtractionHTMLOptions {
   vBind?: boolean;
 
   /**
-   * TODO: Extract inline text in HTML
+   * Extract inline text in HTML
    *
    * @default true
    */

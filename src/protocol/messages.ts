@@ -23,15 +23,26 @@ export interface EditorConfig {
   enabledFrameworks: string[] | undefined;
   ignoredLocales: string[];
   translateOverrideExisting: boolean;
+  /** Whether a key can be translated when its source message is empty */
+  translateWithoutSource: boolean;
   user: ReviewComment["user"];
   /** URI of the extension folder, for the images in `res` */
   extensionRoot?: string;
 }
 
+/** A key in the lists of the editor. */
+export interface KeySummary {
+  key: string;
+  /** The message in the display language */
+  value?: string;
+  /** How many of the visible locales have no message */
+  missing: number;
+}
+
 /** The keys in the document that is open next to the editor. */
 export interface EditorContext {
   filepath?: string;
-  keys?: (KeyInDocument & { value?: string })[];
+  keys?: (KeyInDocument & KeySummary)[];
 }
 
 /** The parts of a `LocaleRecord` that the editor uses. */
@@ -39,6 +50,8 @@ export interface EditorRecord {
   keypath: string;
   locale: string;
   value: string;
+  /** Empty when the message is not in a file yet */
+  filepath?: string;
   readonly?: boolean;
 }
 
@@ -57,32 +70,37 @@ export interface OpenKeyData {
   keyIndex?: number;
 }
 
+export interface RecordTarget {
+  keypath: string;
+  locale: string;
+}
+
 /** From the extension to the webview. */
 export type HostMessage =
   | { type: "ready" }
   | { type: "config"; data: EditorConfig }
   | { type: "i18n"; data: Record<string, string> }
   | { type: "context"; data: EditorContext }
-  | { type: "route"; route: "open-key"; data: OpenKeyData }
-  /** Handled by the extension itself, see `EditorPanel` */
-  | { type: "switch-to"; keypath: string };
+  /** All keys of the project */
+  | { type: "keys"; data: KeySummary[] }
+  /** The messages that are being translated */
+  | { type: "translating"; data: RecordTarget[] }
+  | { type: "route"; route: "open-key"; data: OpenKeyData };
 
 export type NavigateKeyData = KeyInDocument & {
   filepath?: string;
   keyIndex: number;
 };
 
-interface RecordTarget {
-  keypath: string;
-  locale: string;
-}
-
 /** From the webview to the extension. */
 export type WebviewMessage =
   | { type: "ready" }
   | { type: "webview.refresh" }
   | { type: "open-builtin-settings" }
-  | { type: "open-search" }
+  | { type: "open-key"; keypath: string }
+  | { type: "copy-key"; keypath: string }
+  /** Opens the locale file at the message */
+  | ({ type: "open-file" } & RecordTarget)
   | { type: "navigate-key"; data: NavigateKeyData }
   | { type: "edit"; data: RecordTarget & { value: string } }
   | { type: "rename-key"; keypath: string }
@@ -90,7 +108,7 @@ export type WebviewMessage =
       type: "translate";
       data: { keypath: string; locale?: string; locales?: string[] };
     }
-  | { type: "review.description"; keypath: string }
+  | { type: "review.description"; keypath: string; description: string }
   | ({ type: "review.comment"; data: Partial<ReviewComment> } & RecordTarget)
   | ({
       type: "review.edit";

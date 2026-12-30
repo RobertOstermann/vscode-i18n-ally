@@ -10,7 +10,15 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 
 - Requires VS Code 1.90 or newer.
 - The help and feedback links open this repository instead of the one of the original extension.
-- The editor has a new look that follows the theme of VS Code, including high contrast themes.
+- The editor has a new look that follows the theme of VS Code, including high contrast themes:
+  - A list of the keys in the open file or in the whole project, with a search and a filter for missing messages.
+  - The progress of a key, and the languages by name, with badges for the source, the display language and missing messages.
+  - Buttons to translate, to review and to open the locale file for every language, not only for the active one.
+  - Shortcuts to save and go to the next language, to discard a change, and to go through the keys.
+  - The description of a key is edited in place, and reviews show who wrote them and when.
+- VS Code restores the editor after a restart.
+- All texts are translated to every language of the extension. Most of the new ones are machine translations.
+- The extension starts with the workspace, without waiting for an open file.
 - The extension is a much smaller download, and all packages are up to date.
 - Generated keys use better pinyin for some Chinese words (`重庆` becomes `chong-qing`).
 
@@ -37,6 +45,24 @@ This version rebuilds the extension on current tools. Settings, commands and fil
 - Keys that contain `~` or `/` are found in JSON files.
 - An unknown tag system or translation engine in the settings no longer breaks the extension.
 - The folder of the reviews file is created when it does not exist.
+- Annotations in locale files show for all frameworks, and also with namespaces.
+- Renaming a key with a namespace also renames it in the locale files. In the code, only the part that is written there changes, for example inside of `useTranslations("home")`.
+- Renaming a key keeps its description, review comments and translation candidates.
+- Messages of Vue single file components that are changed in the editor or by a review are saved in the component.
+- The list of keys in the editor no longer disappears after a change.
+- Annotations and problems update when a setting changes, and disappear when they or the extension are turned off.
+- "Go to next usage" no longer skips the first key.
+- Canceling the folder dialog for the locales path no longer changes the settings.
+- A folder with a name that starts like the one of another locale folder (`locale` and `locales`) no longer gets its changes.
+- The progress view updates after a review, and shows the reviews of several languages.
+- The usage report shows up when keys are only missing.
+- The name and email for reviews come from the git settings of the workspace.
+- Google Translate gets the full text when it contains `&`, `#` or `+`.
+- Ruby on Rails and Jekyll are detected from the `Gemfile`, and Transloco from its new package name `@jsverse/transloco`.
+- Changes to `i18n-ally.usage.derivedKeyRules` update the usage report.
+- The option `inlineText` in `i18n-ally.extract.parsers.html` works.
+- A reviews file that is not valid no longer breaks the reviews, the error is in the log.
+- The number of removed keys counts every key once, not once per language.
 - Mistakes in the Spanish, Hungarian, Thai and Turkish translations.
 
 ## [2.19.0]

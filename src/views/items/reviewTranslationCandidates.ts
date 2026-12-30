@@ -10,10 +10,11 @@ import { ReviewTranslationCandidatesItem } from "./reviewTranslationCandidatesIt
 export class ReviewTranslationCandidates extends BaseTreeItem {
   constructor(
     ctx: ExtensionContext,
+    locale: string,
     public readonly candidates: TranslationCandidateWithMeta[],
   ) {
     super(ctx);
-    this.id = "review-translation-candidates";
+    this.id = `review-translation-candidates-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
     this.contextValue = "translation-candidate";
   }

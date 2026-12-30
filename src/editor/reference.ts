@@ -59,10 +59,13 @@ class Provider implements ReferenceProvider, RenameProvider {
     document: TextDocument,
     position: Position,
   ): ProviderResult<Range | { range: Range; placeholder: string }> {
-    const result = KeyDetector.getKeyAndRange(document, position);
-    if (!result) return;
-    const { key, range } = result;
-    return { range, placeholder: key };
+    const match = KeyDetector.getKeyAt(document, position);
+    if (!match) return;
+    const { key, start, end } = match;
+    return {
+      range: new Range(document.positionAt(start), document.positionAt(end)),
+      placeholder: key,
+    };
   }
 
   async provideRenameEdits(
@@ -72,7 +75,7 @@ class Provider implements ReferenceProvider, RenameProvider {
   ): Promise<WorkspaceEdit | undefined> {
     if (!Global.enabled) return;
 
-    const key = KeyDetector.getKey(document, position);
+    const key = KeyDetector.getKeyAt(document, position)?.key;
 
     if (!key) return;
 

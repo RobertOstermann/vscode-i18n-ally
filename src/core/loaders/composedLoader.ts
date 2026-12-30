@@ -114,6 +114,22 @@ export class ComposedLoader extends Loader {
     this._onDidChange.fire(src || this.name);
   }
 
+  /** Sends messages of a single file component there, not to a locale file. */
+  private withComponent(pending: PendingWrite): PendingWrite {
+    if (pending.filepath) return pending;
+
+    const node = this.getTreeNodeByKey(pending.keypath);
+    if (node?.type !== "node") return pending;
+
+    const record = Object.values(node.locales).find(
+      ({ features }) => features?.VueSfc || features?.FluentVueSfc,
+    );
+    if (!record) return pending;
+
+    const { features, filepath } = record;
+    return { ...pending, features, filepath };
+  }
+
   async write(
     pendings: PendingWrite | PendingWrite[],
     triggerFulfilled = true,
@@ -127,7 +143,7 @@ export class ComposedLoader extends Loader {
       ];
     }
 
-    pendings = pendings.filter((i) => i);
+    pendings = pendings.filter((i) => i).map((i) => this.withComponent(i));
 
     const loaders = this.loadersReversed;
     const distributed = new Map<Loader, PendingWrite[]>();

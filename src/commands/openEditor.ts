@@ -1,10 +1,11 @@
-import { isNil } from "lodash";
+import { get, isNil } from "lodash";
 import type { TextDocument } from "vscode";
 import { commands, ViewColumn, window, workspace } from "vscode";
 
 import type { CommandOptions } from "@/commands/manipulations/common";
 import { Global } from "@/core/global";
 import { i18n } from "@/i18n";
+import { EXT_EDITOR_ID } from "@/meta";
 import type { ExtensionModule } from "@/modules";
 import { promptKeys } from "@/utils/prompts";
 import { LocaleTreeItem } from "@/views/items/localeTreeItem";
@@ -12,29 +13,27 @@ import { EditorPanel } from "@/webview/panel";
 
 import { Commands } from "./commands";
 
+/** The key that a saved state of the page has open. */
+const getOpenKey = (state: unknown) => {
+  const keypath: unknown = get(state, "openKey.keypath");
+  return typeof keypath === "string" ? keypath : undefined;
+};
+
+const isSupported = (document?: TextDocument) =>
+  !!document && Global.isLanguageIdSupported(document.languageId);
+
 export const openEditorModule: ExtensionModule = (ctx) => {
-  // if the editor is bind with current document
-
-  const supportedFileOpen = () => {
-    const doc = window.activeTextEditor?.document;
-
-    if (!doc || !Global.isLanguageIdSupported(doc.languageId)) return false;
-
-    return true;
-  };
-
   const openEditor = async (
     item?: string | LocaleTreeItem | CommandOptions,
   ) => {
     let key: string | undefined;
     let locale: string | undefined;
-    let mode: EditorPanel["mode"] = "standalone";
     let index: number | undefined;
+    let isBeside = false;
 
     // from command palette
     if (!item) {
-      if (supportedFileOpen()) mode = "currentFile";
-
+      isBeside = isSupported(window.activeTextEditor?.document);
       key = await promptKeys(i18n.t("prompt.choice_key_to_open"));
     }
     // from tree view
@@ -47,40 +46,45 @@ export const openEditorModule: ExtensionModule = (ctx) => {
       key = item;
     }
     // from hover
-    else if (item.keypath) {
+    else {
       key = item.keypath;
       locale = item.locale;
-      if (!isNil(item.keyIndex)) {
-        mode = "currentFile";
-        index = item.keyIndex;
-      }
+      index = item.keyIndex;
+      isBeside = !isNil(index);
     }
 
     if (!key) return;
 
     const panel = EditorPanel.createOrShow(
       ctx,
-      mode === "currentFile" ? ViewColumn.Two : undefined,
+      isBeside ? ViewColumn.Two : undefined,
     );
-    panel.mode = mode;
+    panel.sendCurrentFileContext();
     panel.openKey(key, locale, index);
   };
 
-  function updateContext(doc?: TextDocument) {
+  const updateContext = (document?: TextDocument) => {
     if (
       Global.enabled &&
-      doc &&
-      window.activeTextEditor?.document === doc &&
+      document === window.activeTextEditor?.document &&
       EditorPanel.currentPanel?.visible &&
-      supportedFileOpen()
+      isSupported(document)
     )
       EditorPanel.currentPanel.sendCurrentFileContext();
-  }
+  };
 
   return [
     commands.registerCommand(Commands.open_in_editor, openEditor),
     commands.registerCommand(Commands.open_editor, openEditor),
     workspace.onDidSaveTextDocument(updateContext),
     window.onDidChangeActiveTextEditor((e) => updateContext(e?.document)),
+    window.registerWebviewPanelSerializer(EXT_EDITOR_ID, {
+      // VS Code restores the editor after a restart
+      deserializeWebviewPanel: async (panel, state: unknown) => {
+        const key = getOpenKey(state);
+        const editor = EditorPanel.revive(ctx, panel);
+        if (key) editor.openKey(key);
+      },
+    }),
   ];
 };

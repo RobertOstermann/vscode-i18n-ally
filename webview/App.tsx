@@ -1,49 +1,58 @@
-import { Button } from "@webview/components/ui/Button";
-import { RefreshCw, Search, Settings } from "lucide-react";
+import { cn } from "cn";
+import { useEffect } from "react";
 
+import { EmptyState } from "./components/EmptyState";
 import { KeyEditor } from "./components/KeyEditor";
-import { useEditorState } from "./lib/store";
-import { vscode } from "./lib/vscode";
+import { Sidebar } from "./components/Sidebar";
+import { Toolbar } from "./components/Toolbar";
+import { getKeyList } from "./lib/keyList";
+import { openStep, updateState, useEditorState } from "./lib/store";
 
-const actionClass = "opacity-50 hover:opacity-100 [&_svg]:size-4.5";
+const onKeyDown = (event: KeyboardEvent) => {
+  if (event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    event.preventDefault();
+    openStep(event.key === "ArrowDown" ? 1 : -1);
+  } else if ((event.metaKey || event.ctrlKey) && event.key === "f") {
+    event.preventDefault();
+    updateState({ isSidebarOpen: true });
+    // the list may only show up after this
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("input[type=search]")?.focus(),
+    );
+  }
+};
 
 export const App = () => {
-  const { config, openKey, ready } = useEditorState();
+  const state = useEditorState();
+  const { isSidebarOpen, openKey, ready } = state;
 
-  if (!ready) return <p className="p-3">Loading...</p>;
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  if (!ready) return null;
+
+  const list = getKeyList(state);
 
   return (
-    <div className="pb-6 select-none">
-      <div className="absolute top-0 right-0 z-10 flex p-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className={actionClass}
-          onClick={() => vscode.postMessage({ type: "open-search" })}
+    <div className="flex h-screen flex-col select-none">
+      <Toolbar list={list} />
+      <div className="relative flex min-h-0 grow">
+        {isSidebarOpen && <Sidebar list={list} />}
+        <main
+          className={cn(
+            "min-w-0 grow overflow-y-auto",
+            isSidebarOpen && "max-sm:invisible",
+          )}
         >
-          <Search />
-        </Button>
-        {config.debug && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={actionClass}
-            onClick={() => vscode.postMessage({ type: "webview.refresh" })}
-          >
-            <RefreshCw />
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className={actionClass}
-          onClick={() => vscode.postMessage({ type: "open-builtin-settings" })}
-        >
-          <Settings />
-        </Button>
+          {openKey ? (
+            <KeyEditor key={openKey.keypath} data={openKey} />
+          ) : (
+            <EmptyState />
+          )}
+        </main>
       </div>
-
-      {openKey && <KeyEditor data={openKey} />}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { sortBy } from "lodash";
 import type { ExtensionContext, TextDocument } from "vscode";
-import { Position, Range, workspace } from "vscode";
+import { Position, workspace } from "vscode";
 
 import type { Loader } from "@/core/loaders/loader";
 import type { ScopeRange } from "@/frameworks/base";
@@ -231,27 +231,6 @@ export class KeyDetector {
     }
   }
 
-  static getKeyAndRange(
-    document: TextDocument,
-    position: Position,
-    dotEnding?: boolean,
-  ) {
-    const { range, key } =
-      KeyDetector.getKeyRange(document, position, dotEnding) || {};
-    if (!range || !key) return;
-
-    const end = range.end.character - 1;
-    const start = end - key.length;
-    const keyRange = new Range(
-      new Position(range.end.line, start),
-      new Position(range.end.line, end),
-    );
-    return {
-      range: keyRange,
-      key,
-    };
-  }
-
   static init(ctx: ExtensionContext) {
     workspace.onDidChangeTextDocument(
       (e) => {
@@ -277,14 +256,14 @@ export class KeyDetector {
   }
 
   static invalidateKeysCacheOf(filepath: string) {
-    delete this._get_keys_cache[filepath];
+    delete this._keysCache[filepath];
   }
 
   static invalidateKeysCache() {
-    this._get_keys_cache = {};
+    this._keysCache = {};
   }
 
-  private static _get_keys_cache: Record<string, KeyInDocument[]> = {};
+  private static _keysCache: Record<string, KeyInDocument[]> = {};
 
   static getKeys(
     document: TextDocument | string,
@@ -297,7 +276,7 @@ export class KeyDetector {
     let filepath = "";
     if (typeof document !== "string") {
       filepath = document.uri.fsPath;
-      const cached = this._get_keys_cache[filepath];
+      const cached = this._keysCache[filepath];
       if (cached) return cached;
 
       regs = regs ?? Global.getUsageMatchRegex(document.languageId, filepath);
@@ -340,7 +319,7 @@ export class KeyDetector {
     }
 
     if (!Config.ignoreMissingKeys) {
-      if (filepath) this._get_keys_cache[filepath] = resolvedKeys;
+      if (filepath) this._keysCache[filepath] = resolvedKeys;
       return resolvedKeys;
     }
 
@@ -349,7 +328,7 @@ export class KeyDetector {
       allKeys.has(Analyst.normalizeKey(key)),
     );
 
-    if (filepath) this._get_keys_cache[filepath] = filteredKeys;
+    if (filepath) this._keysCache[filepath] = filteredKeys;
     return filteredKeys;
   }
 
@@ -422,7 +401,8 @@ export class KeyDetector {
   static getUsages(
     document: TextDocument,
     loader: Loader = CurrentFile.loader,
-    localeFix?: boolean,
+    /** Also the keys of a locale file that are not loaded yet */
+    includeUnknown = false,
   ): KeyUsages | undefined {
     let keys: KeyInDocument[];
     let locale = Config.displayLanguage;
@@ -445,11 +425,9 @@ export class KeyDetector {
       locale = localeFile.locale;
       keys = parser.annotationGetKeys(document);
       keys = keys.filter(({ key }) => {
-        if (!localeFix) return loader.getTreeNodeByKey(key)?.type === "node";
-
-        const namespacedKey = namespace ? `${namespace}.${key}` : key;
-        const node = loader.getTreeNodeByKey(namespacedKey);
-        return node?.type !== "tree";
+        const keypath = namespace ? `${namespace}.${key}` : key;
+        const node = loader.getTreeNodeByKey(keypath);
+        return node ? node.type === "node" : includeUnknown;
       });
     }
     // code

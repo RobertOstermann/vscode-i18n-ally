@@ -86,6 +86,13 @@ describe("detections", () => {
       expect(detect('<p> {{ $t("hello") }} </p>')).toEqual([]);
     });
 
+    it("can be turned off", () => {
+      const options = { inlineText: false };
+      expect(
+        detect("<p>Hello world</p>", undefined, undefined, options),
+      ).toEqual([]);
+    });
+
     it("exclude tag", () => {
       expect(detect("<script>Hello</script>")).toEqual([]);
       expect(detect('<style lang="ts">Hello</style>')).toEqual([]);

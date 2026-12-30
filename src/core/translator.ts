@@ -55,6 +55,11 @@ export class Translator {
     if (update) this._onDidChange.fire({ keypath, locale, action: "end" });
   }
 
+  /** What is being translated at the moment. */
+  static get current(): readonly { keypath: string; locale: string }[] {
+    return this.translatingKeys;
+  }
+
   static isTranslating(node: LocaleNode | LocaleRecord | LocaleTree) {
     if (node.type === "record")
       return !!this.translatingKeys.find(
@@ -146,7 +151,6 @@ export class Translator {
             if (result) successJobs.push(job);
             else cancelledJobs.push(job);
           } catch (err) {
-            console.error(err);
             failedJobs.push([job, err as Error]);
           }
           finished += 1;
@@ -340,7 +344,8 @@ export class Translator {
 
     const result = translation?.result?.join("\n");
 
-    if (!result) throw errors[0];
+    if (!result)
+      throw errors[0] ?? new AllyError(ErrorType.translating_unknown_error);
 
     return result;
   }

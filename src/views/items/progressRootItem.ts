@@ -79,19 +79,21 @@ export class ProgressRootItem extends ProgressBaseItem {
       const translations = Global.reviews.getTranslationCandidatesLocale(
         this.locale,
       );
-      const change_requested = comments.filter(
+      const changeRequests = comments.filter(
         (c) => c.type === "request_change",
       );
       const suggestions = comments.filter((c) => c.suggestion);
-      if (change_requested.length)
+      if (changeRequests.length)
         reviewItems.push(
-          new ReviewRequestChangesRoot(this.ctx, change_requested),
+          new ReviewRequestChangesRoot(this.ctx, this.locale, changeRequests),
         );
       if (suggestions.length)
-        reviewItems.push(new ReviewSuggestions(this.ctx, suggestions));
+        reviewItems.push(
+          new ReviewSuggestions(this.ctx, this.locale, suggestions),
+        );
       if (translations.length)
         reviewItems.push(
-          new ReviewTranslationCandidates(this.ctx, translations),
+          new ReviewTranslationCandidates(this.ctx, this.locale, translations),
         );
 
       if (reviewItems.length) reviewItems.unshift(new Separator(this.ctx));

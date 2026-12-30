@@ -14,9 +14,9 @@ import { detectHardStrings } from "./hardStrings";
 import type { DetectionResult } from "./types";
 
 export class CurrentFile {
-  static _vue_sfc_loader: VueSfcLoader | null = null;
-  static _fluent_vue_sfc_loader: FluentVueSfcLoader | null = null;
-  static _composed_loader = new ComposedLoader();
+  static _vueSfcLoader: VueSfcLoader | null = null;
+  static _fluentVueSfcLoader: FluentVueSfcLoader | null = null;
+  static _composedLoader = new ComposedLoader();
   static _onInvalidate = new EventEmitter<boolean>();
   static _onInitialized = new EventEmitter<void>();
   static _onHardStringDetected = new EventEmitter<
@@ -60,7 +60,7 @@ export class CurrentFile {
       Global.onDidChangeLoader(() => {
         this.invalidate();
         this.updateLoaders();
-        this._composed_loader.fire("{Config}");
+        this._composedLoader.fire("{Config}");
       }),
     );
     ctx.subscriptions.push(Analyst.watch());
@@ -75,31 +75,31 @@ export class CurrentFile {
     this._currentUri = uri;
     this.invalidate();
     if (this.VueSfc) {
-      if (this._vue_sfc_loader) {
-        if (uri && this._vue_sfc_loader.uri.path === uri.path) {
-          this._vue_sfc_loader.load();
+      if (this._vueSfcLoader) {
+        if (uri && this._vueSfcLoader.uri.path === uri.path) {
+          this._vueSfcLoader.load();
           return;
         } else {
-          this._vue_sfc_loader.dispose();
-          this._vue_sfc_loader = null;
+          this._vueSfcLoader.dispose();
+          this._vueSfcLoader = null;
         }
       }
       if (uri && uri.fsPath.endsWith(".vue"))
-        this._vue_sfc_loader = new VueSfcLoader(uri);
+        this._vueSfcLoader = new VueSfcLoader(uri);
     }
 
     if (this.FluentVueSfc) {
-      if (this._fluent_vue_sfc_loader) {
-        if (uri && this._fluent_vue_sfc_loader.uri.path === uri.path) {
-          this._fluent_vue_sfc_loader.load();
+      if (this._fluentVueSfcLoader) {
+        if (uri && this._fluentVueSfcLoader.uri.path === uri.path) {
+          this._fluentVueSfcLoader.load();
           return;
         } else {
-          this._fluent_vue_sfc_loader.dispose();
-          this._fluent_vue_sfc_loader = null;
+          this._fluentVueSfcLoader.dispose();
+          this._fluentVueSfcLoader = null;
         }
       }
       if (uri && uri.fsPath.endsWith(".vue"))
-        this._fluent_vue_sfc_loader = new FluentVueSfcLoader(uri);
+        this._fluentVueSfcLoader = new FluentVueSfcLoader(uri);
     }
 
     this.updateLoaders();
@@ -109,16 +109,16 @@ export class CurrentFile {
   static updateLoaders() {
     const loaders: Loader[] = Global.loader ? [Global.loader] : [];
 
-    if (this.VueSfc && this._vue_sfc_loader) loaders.push(this._vue_sfc_loader);
+    if (this.VueSfc && this._vueSfcLoader) loaders.push(this._vueSfcLoader);
 
-    if (this.FluentVueSfc && this._fluent_vue_sfc_loader)
-      loaders.push(this._fluent_vue_sfc_loader);
+    if (this.FluentVueSfc && this._fluentVueSfcLoader)
+      loaders.push(this._fluentVueSfcLoader);
 
-    this._composed_loader.loaders = loaders;
+    this._composedLoader.loaders = loaders;
   }
 
   static get loader() {
-    return this._composed_loader;
+    return this._composedLoader;
   }
 
   static invalidate() {

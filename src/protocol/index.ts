@@ -1,8 +1,7 @@
-// Protocol for exchanging data between webview/client/devtools
 import { commands } from "vscode";
 
-import { Commands } from "@/commands/commands";
-import { renameKey } from "@/commands/manipulations/renameKey";
+import { copyKey } from "@/commands/manipulations/copyKey";
+import { goToKey } from "@/commands/manipulations/gotoKey";
 import { translateKeys } from "@/commands/manipulations/translateKey";
 import { Config } from "@/core/config";
 import { CurrentFile } from "@/core/currentFile";
@@ -10,9 +9,11 @@ import { Global } from "@/core/global";
 import { isDev } from "@/env";
 import { i18n } from "@/i18n";
 import { EXT_ID } from "@/meta";
+import { Log } from "@/utils/log";
 
 import type { EditorConfig, HostMessage, WebviewMessage } from "./messages";
 
+/** The messages between the extension and the page of the editor. */
 export class Protocol {
   ready = false;
   pendingMessages: HostMessage[] = [];
@@ -26,7 +27,7 @@ export class Protocol {
   ) {}
 
   get config(): EditorConfig {
-    const locales = Global.loader?.locales || [];
+    const { locales } = CurrentFile.loader;
     return {
       debug: isDev,
       review: Config.reviewEnabled,
@@ -38,6 +39,8 @@ export class Protocol {
       enabledFrameworks: Config.enabledFrameworks,
       ignoredLocales: Config.ignoredLocales,
       translateOverrideExisting: Config.translateOverrideExisting,
+      translateWithoutSource:
+        Config.translateFallbackToKey || Config.translatePromptSource,
       user: Config.reviewUser,
 
       ...this.options?.extendConfig,
@@ -67,14 +70,15 @@ export class Protocol {
     });
   }
 
-  switchToKey(key: string) {
-    this.postMessage({
-      type: "switch-to",
-      keypath: key,
-    });
+  async handleMessages(message: WebviewMessage) {
+    try {
+      await this.handleMessage(message);
+    } catch (e) {
+      Log.error(e);
+    }
   }
 
-  async handleMessages(message: WebviewMessage) {
+  private async handleMessage(message: WebviewMessage) {
     await this.extendHandler?.(message);
 
     switch (message.type) {
@@ -85,31 +89,36 @@ export class Protocol {
         break;
 
       case "edit":
-        CurrentFile.loader.write({
+        await CurrentFile.loader.write({
           keypath: message.data.keypath,
           locale: message.data.locale,
           value: message.data.value,
         });
         break;
 
-      case "rename-key": {
-        const newkey = await renameKey(message.keypath);
-        if (newkey) this.switchToKey(newkey);
+      case "copy-key":
+        await copyKey(message.keypath);
         break;
-      }
+
+      case "open-file":
+        await goToKey({ keypath: message.keypath, locale: message.locale });
+        break;
 
       case "translate":
-        translateKeys({
+        await translateKeys({
           ...message.data,
         });
         break;
 
       case "review.description":
-        Global.reviews.promptEditDescription(message.keypath);
+        await Global.reviews.setDescription(
+          message.keypath,
+          message.description || undefined,
+        );
         break;
 
       case "review.comment":
-        Global.reviews.addComment(
+        await Global.reviews.addComment(
           message.keypath,
           message.locale,
           message.data,
@@ -117,7 +126,7 @@ export class Protocol {
         break;
 
       case "review.edit":
-        Global.reviews.editComment(
+        await Global.reviews.editComment(
           message.keypath,
           message.locale,
           message.data,
@@ -125,7 +134,7 @@ export class Protocol {
         break;
 
       case "review.resolve":
-        Global.reviews.resolveComment(
+        await Global.reviews.resolveComment(
           message.keypath,
           message.locale,
           message.commentId,
@@ -133,7 +142,7 @@ export class Protocol {
         break;
 
       case "review.apply-suggestion":
-        Global.reviews.applySuggestion(
+        await Global.reviews.applySuggestion(
           message.keypath,
           message.locale,
           message.commentId,
@@ -147,23 +156,22 @@ export class Protocol {
         );
         break;
 
-      case "open-search":
-        commands.executeCommand(Commands.open_editor);
-        break;
-
       case "translation.apply":
-        Global.reviews.applyTranslationCandidate(
+        await Global.reviews.applyTranslationCandidate(
           message.keypath,
           message.locale,
         );
         break;
 
       case "translation.edit":
-        Global.reviews.promptEditTranslation(message.keypath, message.locale);
+        await Global.reviews.promptEditTranslation(
+          message.keypath,
+          message.locale,
+        );
         break;
 
       case "translation.discard":
-        Global.reviews.discardTranslationCandidate(
+        await Global.reviews.discardTranslationCandidate(
           message.keypath,
           message.locale,
         );

@@ -67,6 +67,8 @@ export async function deleteKey(item: LocaleTreeItem | UsageReportRootItem) {
   }
 
   await deleteRecords(records);
+  // there is a record for every locale
+  const keys = new Set(records.map(({ keypath }) => keypath));
 
   if (Analyst.hasCache()) {
     setTimeout(() => {
@@ -74,5 +76,5 @@ export async function deleteKey(item: LocaleTreeItem | UsageReportRootItem) {
     }, 500);
   }
 
-  window.showInformationMessage(i18n.t("prompt.keys_removed", records.length));
+  window.showInformationMessage(i18n.t("prompt.keys_removed", keys.size));
 }

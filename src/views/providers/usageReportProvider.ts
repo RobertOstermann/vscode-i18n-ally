@@ -13,7 +13,7 @@ export class UsageReportProvider implements TreeDataProvider<TreeItem> {
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
   private usages: UsageReport = { active: [], idle: [], missing: [] };
   view: TreeView<TreeItem> | undefined;
-  rootItems: TreeItem[] = [];
+  private rootItems: TreeItem[] = this.getRootItems();
 
   constructor(private ctx: ExtensionContext) {
     Analyst.onDidUsageReportChanged((u) => {
@@ -23,12 +23,14 @@ export class UsageReportProvider implements TreeDataProvider<TreeItem> {
 
   private set(usages: UsageReport) {
     this.usages = usages;
-    const enabled = !!(this.usages.active.length || this.usages.idle.length);
+    const { active, idle, missing } = usages;
+    const hasReport = !!(active.length || idle.length || missing.length);
 
-    commands.executeCommand("setContext", "i18n-ally-has-report", enabled);
+    commands.executeCommand("setContext", "i18n-ally-has-report", hasReport);
+    this.rootItems = this.getRootItems();
     this.refresh();
     const [firstItem] = this.rootItems;
-    if (enabled && firstItem) this.view?.reveal(firstItem);
+    if (hasReport && firstItem) this.view?.reveal(firstItem);
   }
 
   refresh(): void {
@@ -39,36 +41,36 @@ export class UsageReportProvider implements TreeDataProvider<TreeItem> {
     return element;
   }
 
-  async getChildren(element?: TreeItem) {
-    this.rootItems = [];
-    if (!element) {
-      if (this.usages.active.length)
-        this.rootItems.push(
-          new UsageReportRootItem(this.ctx, "active", this.usages.active),
-        );
-      if (this.usages.idle.length)
-        this.rootItems.push(
-          new UsageReportRootItem(this.ctx, "idle", this.usages.idle),
-        );
-      if (this.usages.missing.length)
-        this.rootItems.push(
-          new UsageReportRootItem(this.ctx, "missing", this.usages.missing),
-        );
-      if (!this.rootItems.length)
-        this.rootItems.push(new TreeItem(i18n.t("view.usage_report_none")));
-    } else if (element instanceof UsageReportRootItem) {
-      this.rootItems = this.usages[element.key].map(
+  private getRootItems(): TreeItem[] {
+    const types = ["active", "idle", "missing"] as const;
+    const items = types
+      .filter((type) => this.usages[type].length)
+      .map(
+        (type) => new UsageReportRootItem(this.ctx, type, this.usages[type]),
+      );
+
+    return items.length
+      ? items
+      : [new TreeItem(i18n.t("view.usage_report_none"))];
+  }
+
+  async getChildren(element?: TreeItem): Promise<TreeItem[]> {
+    if (!element) return this.rootItems;
+
+    if (element instanceof UsageReportRootItem)
+      return this.usages[element.key].map(
         (usage) => new UsageReportTreeItem(this.ctx, usage, element.key),
       );
-    } else if (element instanceof UsageReportTreeItem) {
-      this.rootItems = await Promise.all(
+
+    if (element instanceof UsageReportTreeItem)
+      return await Promise.all(
         element.usage.occurrences.map(async (o) => {
           const location = await Analyst.getLocationOf(o);
           return new LocationTreeItem(this.ctx, location);
         }),
       );
-    }
-    return this.rootItems;
+
+    return [];
   }
 
   getParent() {

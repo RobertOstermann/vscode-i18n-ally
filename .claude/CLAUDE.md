@@ -14,6 +14,7 @@ A public VS Code extension (`i18n-ally-ostermann`, publisher `RobertOstermann`),
 - `npm run lint` / `npm run fix`: ESLint (Prettier runs through ESLint).
 - `npm test`: unit tests (Vitest). `npm run test:watch` re-runs on change.
 - `npm run test:e2e`: tests in a real VS Code (the oldest supported version, `VSCODE_VERSION` picks another). `-- vueI18n` runs one. `npm run test:fixtures` does the same for the extraction of hard-coded strings. See [test/README.md](../test/README.md).
+- `npm run codegen:translations:generate`: translates the messages that are missing in `locales/` with the `claude` CLI. `-- --dry-run` only lists them.
 - `npm run validate:translations`: checks the keys and placeholders in `locales/`. `npm run codegen:flags` updates `src/utils/flags.ts` after a change in `res/flags`.
 - `npm run checks`: the same checks as the PR workflow, except the tests in VS Code and the audit (`npm run audit`). Run it before finishing work. `-- --fix` fixes what it can.
 - `npx @vscode/vsce package`: build a `.vsix` for local testing. Not with `--no-dependencies`, see below.
@@ -27,7 +28,7 @@ A public VS Code extension (`i18n-ally-ostermann`, publisher `RobertOstermann`),
 - `src/extraction/`: finds hard-coded strings in scripts and templates.
 - `src/commands/`, `src/editor/` (annotations, hovers, completions, problems, ...), `src/views/` (the tree views).
 - `src/webview/`: the host side of the editor (panel, and the page with its Content Security Policy). `src/protocol/` handles its messages. `protocol/messages.ts` has the types that both sides share.
-- `webview/`: the editor. React 19, Tailwind 4, shadcn-style components over Base UI (`components/ui/`). It runs in a browser, so it must not import `vscode` or node modules, only types and pure code from `src`. `lib/editorState.ts` is the pure state, `lib/store.ts` connects it to the extension. Its texts come from the extension: `useTranslate()("editor.empty")`.
+- `webview/`: the editor. React 19, Tailwind 4, shadcn-style components over Base UI (`components/ui/`). It runs in a browser, so it must not import `vscode` or node modules, only types and pure code from `src`. `lib/editorState.ts` is the pure state, `lib/keyList.ts` the list of keys, and `lib/store.ts` connects them to the extension. Its texts come from the extension: `useTranslate()("editor.empty")`.
 - `locales/`: the messages of the extension itself. `en.json` is the source, other locales fall back to it. `package.nls*.json` is generated from it and not committed.
 - `examples/`: sample projects, also used by the E2E tests.
 

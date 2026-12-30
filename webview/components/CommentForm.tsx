@@ -43,23 +43,23 @@ export const CommentForm = ({
   };
 
   return (
-    <div className="mt-1 flex gap-2 pl-4">
+    <div className="mt-3 flex gap-2.5">
       <Avatar user={config.user} />
-      <div className="min-w-0 grow rounded-md bg-foreground/7 px-3 py-2">
-        <label className="block text-xs opacity-80">
+      <div className="min-w-0 grow">
+        <label className="block text-xs text-muted-foreground">
           {t("review.comment")}
           <AutoTextarea
-            className="my-1 rounded-md bg-foreground/7 px-2 py-1"
+            className="mt-1"
             placeholder={t("review.optional")}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
         </label>
         {!record.readonly && (
-          <label className="mt-2 block text-xs opacity-80">
+          <label className="mt-2 block text-xs text-muted-foreground">
             {t("review.suggestion")}
             <AutoTextarea
-              className="my-1 rounded-md bg-foreground/7 px-2 py-1"
+              className="mt-1"
               placeholder={t("review.optional")}
               value={suggestion}
               onChange={(event) => setSuggestion(event.target.value)}
@@ -96,7 +96,7 @@ export const CommentForm = ({
             <MessageSquare />
             {t("review.leave_comment")}
           </Button>
-          <Button variant="soft" size="sm" onClick={onDone}>
+          <Button variant="ghost" size="sm" onClick={onDone}>
             {t("prompt.button_cancel")}
           </Button>
         </div>

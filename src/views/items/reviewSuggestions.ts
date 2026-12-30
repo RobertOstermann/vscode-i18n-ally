@@ -10,10 +10,11 @@ import { ReviewSuggestionsItem } from "./reviewSuggestionsItem";
 export class ReviewSuggestions extends BaseTreeItem {
   constructor(
     ctx: ExtensionContext,
+    locale: string,
     public readonly comments: ReviewCommentWithMeta[],
   ) {
     super(ctx);
-    this.id = "review_suggestions";
+    this.id = `review-suggestions-${locale}`;
     this.collapsibleState = TreeItemCollapsibleState.Collapsed;
   }
 

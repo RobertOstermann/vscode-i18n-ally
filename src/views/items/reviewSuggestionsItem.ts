@@ -16,7 +16,7 @@ export class ReviewSuggestionsItem extends BaseTreeItem {
     super(ctx);
     this.id = `suggestion_${comment.id}`;
     this.command = {
-      title: i18n.t("command.open_in_editor"),
+      title: i18n.t("review.apply_suggestion"),
       command: Commands.review_apply_suggestion,
       arguments: [comment],
     };

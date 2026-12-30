@@ -15,7 +15,7 @@ import { Global } from "@/core/global";
 import type { KeyUsages } from "@/core/keyDetector";
 import { KeyDetector } from "@/core/keyDetector";
 import type { Loader } from "@/core/loaders/loader";
-import { THROTTLE_DELAY } from "@/meta";
+import { EXT_NAMESPACE, THROTTLE_DELAY } from "@/meta";
 import type { ExtensionModule } from "@/modules";
 import { getCommentState } from "@/utils/shared";
 
@@ -84,8 +84,8 @@ export const annotationModule: ExtensionModule = (ctx) => {
       editor.setDecorations(gutterTypes[type], dict[type]);
   };
 
-  let _current_usages: KeyUsages | undefined;
-  let _current_doc: TextDocument | undefined;
+  let currentUsages: KeyUsages | undefined;
+  let currentDocument: TextDocument | undefined;
 
   function clear() {
     const editor = window.activeTextEditor;
@@ -100,13 +100,13 @@ export const annotationModule: ExtensionModule = (ctx) => {
     const editor = window.activeTextEditor;
     const document = editor?.document;
 
-    if (!editor || !document || _current_doc !== document) return;
+    if (!editor || !document || currentDocument !== document) return;
 
-    if (!_current_usages) return clear();
+    if (!currentUsages) return clear();
 
     const loader: Loader = CurrentFile.loader;
     const selection = editor.selection;
-    const { keys, locale, namespace, type: usageType } = _current_usages;
+    const { keys, locale, namespace, type: usageType } = currentUsages;
 
     const annotationDelimiter = Config.annotationDelimiter;
     const annotations: DecorationOptionsWithGutter[] = [];
@@ -222,24 +222,26 @@ export const annotationModule: ExtensionModule = (ctx) => {
   }
 
   function update() {
-    _current_usages = undefined;
-    _current_doc = undefined;
+    currentUsages = undefined;
+    currentDocument = undefined;
 
-    if (!Global.enabled) return;
+    if (!Global.enabled) return clear();
 
     const document = window.activeTextEditor?.document;
 
     if (!document) return;
 
-    if (!Global.isLanguageIdSupported(document.languageId)) return;
-
-    _current_doc = document;
-    _current_usages = KeyDetector.getUsages(document, CurrentFile.loader);
+    // finds nothing in other languages, except in locale files
+    currentDocument = document;
+    currentUsages = KeyDetector.getUsages(document, CurrentFile.loader);
     refresh();
   }
 
   const throttledUpdate = throttle(() => update(), THROTTLE_DELAY);
-  const throttledRefresh = throttle(() => refresh(), THROTTLE_DELAY);
+  const throttledRefresh = throttle(() => {
+    // annotations in locale files do not depend on the cursor
+    if (currentUsages?.type === "code") refresh();
+  }, THROTTLE_DELAY);
 
   const disposables: Disposable[] = [
     underlineDecorationType,
@@ -250,10 +252,18 @@ export const annotationModule: ExtensionModule = (ctx) => {
   Global.reviews.onDidChange(throttledUpdate, null, disposables);
   window.onDidChangeActiveTextEditor(throttledUpdate, null, disposables);
   window.onDidChangeTextEditorSelection(throttledRefresh, null, disposables);
+  Global.onDidChangeEnabled(throttledUpdate, null, disposables);
+  workspace.onDidChangeConfiguration(
+    (e) => {
+      if (e.affectsConfiguration(EXT_NAMESPACE)) throttledUpdate();
+    },
+    null,
+    disposables,
+  );
   workspace.onDidChangeTextDocument(
     (e) => {
       if (e.document === window.activeTextEditor?.document) {
-        _current_doc = undefined;
+        currentDocument = undefined;
         throttledUpdate();
       }
     },
@@ -264,19 +274,20 @@ export const annotationModule: ExtensionModule = (ctx) => {
   // hover
   const hoverProvider: HoverProvider = {
     provideHover(document, position) {
-      if (document !== _current_doc || !_current_usages) return;
+      if (document !== currentDocument || !currentUsages) return;
 
       const offset = document.offsetAt(position);
-      const key = _current_usages.keys.find(
+      const key = currentUsages.keys.find(
         (k) => k.start <= offset && k.end >= offset,
       );
       if (!key) return;
 
+      const { namespace } = currentUsages;
       const markdown = createHover(
-        key.key,
+        namespace ? `${namespace}.${key.key}` : key.key,
         Config.annotationMaxLength,
         undefined,
-        _current_usages.keys.indexOf(key),
+        currentUsages.keys.indexOf(key),
       );
       if (!markdown) return;
 

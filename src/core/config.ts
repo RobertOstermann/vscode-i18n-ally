@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { castArray, trimEnd, uniq } from "lodash";
 import path from "path";
 import type {
@@ -66,7 +66,11 @@ export class Config {
     "usage.scanningIgnore",
   ];
 
-  static readonly usageRefreshConfigs = ["keysInUse", "derivedKeyRules"];
+  static readonly usageRefreshConfigs = [
+    "keysInUse",
+    "derivedKeyRules",
+    "usage.derivedKeyRules",
+  ];
 
   static ctx: ExtensionContext;
 
@@ -403,39 +407,37 @@ export class Config {
     return this.getConfig<boolean>("review.gutters") ?? true;
   }
 
-  private static _reviewUserName: string | undefined;
-  static get reviewUserName() {
-    const config = this.getConfig<string>("review.user.name");
-    if (config) return config;
-    if (!Config._reviewUserName) {
+  private static _gitConfig: Record<string, string> = {};
+
+  /** The value of a git setting in the workspace, empty when it is not set. */
+  private static getGitConfig(name: string) {
+    // reading it starts a process, so it only happens once
+    return (this._gitConfig[name] ??= (() => {
       try {
-        Config._reviewUserName = execSync("git config user.name")
-          .toString()
-          .trim();
-      } catch {
-        return i18n.t("review.unknown_user");
-      }
-    }
-
-    return Config._reviewUserName;
-  }
-
-  private static _reviewUserEmail: string | undefined;
-
-  static get reviewUserEmail() {
-    const config = this.getConfig<string>("review.user.email");
-    if (config) return config;
-    if (!Config._reviewUserEmail) {
-      try {
-        Config._reviewUserEmail = execSync("git config user.email")
-          .toString()
-          .trim();
+        return execFileSync("git", ["config", name], {
+          cwd: this.root,
+          encoding: "utf-8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
       } catch {
         return "";
       }
-    }
+    })());
+  }
 
-    return Config._reviewUserEmail;
+  static get reviewUserName() {
+    return (
+      this.getConfig<string>("review.user.name") ||
+      this.getGitConfig("user.name") ||
+      i18n.t("review.unknown_user")
+    );
+  }
+
+  static get reviewUserEmail() {
+    return (
+      this.getConfig<string>("review.user.email") ||
+      this.getGitConfig("user.email")
+    );
   }
 
   static get reviewUser() {

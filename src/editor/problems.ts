@@ -45,13 +45,12 @@ export class ProblemProvider implements Disposable {
   }
 
   update(document?: TextDocument): void {
-    if (!Global.enabled) return this.collection.clear();
+    if (!Global.enabled || Config.problemsDisabled)
+      return this.collection.clear();
 
     if (!document) document = window.activeTextEditor?.document;
 
     if (!document || !Global.isLanguageIdSupported(document.languageId)) return;
-
-    if (Config.problemsDisabled) return;
 
     const locale = Config.displayLanguage;
     const loader: Loader = CurrentFile.loader;
@@ -131,6 +130,11 @@ export const problemsModule: ExtensionModule = () => {
     provider,
     CurrentFile.onHardStringDetected(() => provider.update()),
     CurrentFile.loader.onDidChange(() => provider.update()),
+    Global.onDidChangeEnabled(() => provider.update()),
+    window.onDidChangeActiveTextEditor(() => provider.update()),
+    workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration(EXT_NAMESPACE)) provider.update();
+    }),
     workspace.onDidChangeTextDocument((e) => {
       if (
         e.contentChanges.length &&

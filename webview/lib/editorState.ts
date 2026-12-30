@@ -2,9 +2,14 @@ import type {
   EditorConfig,
   EditorContext,
   HostMessage,
+  KeySummary,
   NavigateKeyData,
   OpenKeyData,
+  RecordTarget,
 } from "@/protocol/messages";
+
+/** Which keys the list shows. */
+export type KeyView = "file" | "all";
 
 export interface EditorState {
   ready: boolean;
@@ -21,6 +26,15 @@ export interface EditorState {
   keyIndex: number;
   /** The position the extension asked for, until the keys it is about are here */
   requestedKeyIndex?: number;
+  /** All keys of the project */
+  allKeys: KeySummary[];
+  /** The messages that are being translated */
+  translating: RecordTarget[];
+  /** The list the user picked, see `getView` */
+  view?: KeyView;
+  query: string;
+  isMissingOnly: boolean;
+  isSidebarOpen: boolean;
 }
 
 export const initialState: EditorState = {
@@ -36,19 +50,25 @@ export const initialState: EditorState = {
     enabledFrameworks: [],
     ignoredLocales: [],
     translateOverrideExisting: false,
+    translateWithoutSource: false,
     user: {},
   },
   messages: {},
   context: {},
   activeLocale: "",
-  keyIndex: 0,
+  keyIndex: -1,
+  allKeys: [],
+  translating: [],
+  query: "",
+  isMissingOnly: false,
+  isSidebarOpen: true,
 };
 
 /** Updates `keyIndex` after the open key or the keys of the file changed. */
 const updateKeyIndex = (state: EditorState): EditorState => {
   const { context, keyIndex, openKey, requestedKeyIndex } = state;
   const keys = context.keys ?? [];
-  if (!openKey || !keys.length) return state;
+  if (!openKey || !keys.length) return { ...state, keyIndex: -1 };
 
   const isOpenKey = (index: number | undefined): index is number =>
     index !== undefined && keys[index]?.key === openKey.keypath;
@@ -83,6 +103,10 @@ export const reduceMessage = (
       return { ...state, messages: message.data };
     case "context":
       return updateKeyIndex({ ...state, context: message.data });
+    case "keys":
+      return { ...state, allKeys: message.data };
+    case "translating":
+      return { ...state, translating: message.data };
     case "route":
       return updateKeyIndex({
         ...state,

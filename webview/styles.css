@@ -36,6 +36,17 @@
   --accent: var(--vscode-list-hoverBackground);
   --accent-foreground: var(--vscode-list-hoverForeground, var(--foreground));
   --ring: var(--vscode-focusBorder);
+  --input: var(--vscode-input-background);
+  --input-foreground: var(--vscode-input-foreground, var(--foreground));
+  --input-border: var(--vscode-input-border, var(--border));
+  --selected: var(--vscode-list-activeSelectionBackground, var(--muted));
+  --selected-foreground: var(
+    --vscode-list-activeSelectionForeground,
+    var(--foreground)
+  );
+  --selected-border: var(--vscode-contrastActiveBorder, transparent);
+  --success: var(--vscode-charts-green);
+  --warning: var(--vscode-editorWarning-foreground, var(--foreground));
   --radius: 0.5rem;
 
   /* Reviews, the same colors as in the text editor */
@@ -61,6 +72,14 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-input-foreground: var(--input-foreground);
+  --color-input-border: var(--input-border);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-selected-border: var(--selected-border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-approve: var(--approve);
   --color-request-change: var(--request-change);
   --color-comment: var(--comment);

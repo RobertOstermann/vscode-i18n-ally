@@ -1,195 +1,331 @@
 <p align="center">
-  <img src="https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/full-logo-new.png?raw=true" alt="logo" width="450"/>
+  <img src="https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/full-logo-new.png?raw=true" alt="i18n Ally" width="450">
 </p>
 
-> **⚠️ This is a fork of lokalise/i18n-ally.**
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann"><img src="https://img.shields.io/visual-studio-marketplace/v/RobertOstermann.i18n-ally-ostermann?color=blue&label=VS%20Code%20Marketplace" alt="Marketplace version"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann"><img src="https://img.shields.io/visual-studio-marketplace/i/RobertOstermann.i18n-ally-ostermann?color=63ba83" alt="Marketplace installs"></a>
+  <a href="https://github.com/RobertOstermann/vscode-i18n-ally/issues"><img src="https://img.shields.io/github/issues/RobertOstermann/vscode-i18n-ally?color=a38eed" alt="GitHub issues"></a>
+</p>
 
-- Extends the original extension with additional controls over which problems are displayed in the editor, giving you finer-grained configuration to suppress or highlight specific i18n diagnostics based on your project's needs.
-- Adds support for the `withPrefix` pattern, which allows you to define a translation key prefix once and reuse it with suffix keys. The extension will automatically resolve the full key for annotations, hover, and diagnostics.
-- Adds the `i18n-ally.ignoreMissingKeys` setting, which silently ignores any detected keys that do not exist in your locale files — useful when your regex patterns intentionally match dynamic or partially-constructed keys.
-- Adds the `i18n-ally.contextMenu.disabled` setting, which prevents i18n Ally from adding any items to the editor context menu.
-- Adds the `i18n-ally.usage.detectKeyLiterals` setting, which treats plain string literals that match an existing key as key usages, so keys stored in variables, props or maps are still found.
-- Go to Definition and Find All References work in both directions: from code to the locale file, and from a key in a locale file to its usages in code.
+See, edit, extract, translate and review the messages of your project without leaving VS Code. It works with [many i18n frameworks and file formats](#supported-frameworks-and-formats).
+
+> **This is a fork of lokalise/i18n-ally.** It uses the same `i18n-ally.*` settings, so an existing setup keeps working. Disable the original extension before you use this one.
+
+**What this fork adds**
+
+- [Go to Definition and Find All References](#navigation) in both directions, between code and locale files.
+- [Keys in plain strings](#keys-in-plain-strings) are found, not only keys passed to a translation function.
+- [`withPrefix`](#withprefix) helpers, which share a key prefix, are resolved to the full key.
+- Settings to [ignore missing keys](#missing-translations) and to keep the extension out of the context menu.
 - Faster usage scanning and editor feedback in large workspaces.
+- No telemetry.
 
-## ⚙️ Additional Configuration
+## Get started
 
-### `i18n-ally.contextMenu.disabled`
+1. **Install** [i18n Ally Ostermann](https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann) from the Marketplace. It needs VS Code 1.90 or newer.
+2. **Open your project.** The extension detects the framework from files such as `package.json`, and looks for folders with names like `locales`, `i18n` or `messages`. If it does not find yours, run **i18n Ally: Manually configure locales path**.
+3. **Check the languages** in `.vscode/settings.json`:
 
-**Type:** `boolean` | **Default:** `false`
+   ```json
+   {
+     "i18n-ally.localesPaths": ["src/locales"],
+     "i18n-ally.sourceLanguage": "en",
+     "i18n-ally.displayLanguage": "en",
+     "i18n-ally.keystyle": "nested"
+   }
+   ```
 
-When enabled, i18n Ally will not add any items to the editor context menu.
+   The source language is the one you translate from. The display language is the one you see in the code. The key style is `nested` for `{ "home": { "title": "…" } }` and `flat` for `{ "home.title": "…" }`.
 
-```json
-{
-  "i18n-ally.contextMenu.disabled": true
-}
-```
+The messages then appear in your code, and the i18n Ally icon in the activity bar opens the overview of the project.
 
-### `i18n-ally.ignoreMissingKeys`
+## Features
 
-**Type:** `boolean` | **Default:** `false`
+### Inline annotations
 
-When enabled, any translation keys detected in your code that do not exist in your locale files will be silently ignored. They will not appear in inline annotations, hover tooltips, or the problems panel.
+Your code shows the message in place of the key. Move the cursor to the line to see the key again, or set `i18n-ally.annotationInPlace` to `false` to show both, as in this picture:
 
-This is useful when your `usageMatchRegex` patterns are broad and may match dynamic keys or partially-constructed strings that are not expected to resolve to a valid locale entry.
+![Vue template with the message after each key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/annotation.png?raw=true)
 
-```json
-{
-  "i18n-ally.ignoreMissingKeys": true
-}
-```
+Locale files show the message of the source language next to each translation:
 
-### `i18n-ally.usage.detectKeyLiterals`
+![JSON and YAML locale files with the source message after each value](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/locale-annotation.png?raw=true)
 
-**Type:** `boolean` | **Default:** `true`
+### Hover
 
-When enabled, quoted strings that exactly match an existing key are treated as key usages, even when they are not passed to a translation function. They get annotations and hover, count in the usage report, and work with Go to Definition and Find All References.
+Hover over a key to see the message in every language, with buttons to translate it, edit it, or open it in the locale file.
 
-```ts
-const bannerText: TranslationKey = autoClaimEnabled
-  ? "pages.wallet.alert_auto_claim_on" // detected
-  : "pages.wallet.alert_auto_claim_off"; // detected
-```
+![Hover with the message in five languages](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/hover.png?raw=true)
 
-Only keys that contain a `.` and already exist in your locale files are matched, so ordinary strings are not affected. Keys built dynamically (e.g. `` `pages.${name}` ``) are still not detected; use `i18n-ally.keysInUse` or `i18n-ally.usage.derivedKeyRules` for those.
+### Editor and reviews
 
-```json
-{
-  "i18n-ally.usage.detectKeyLiterals": false
-}
-```
+Run **i18n Ally: Open Editor** to edit a message in all languages side by side.
 
-## 🧭 Navigation
+- The list shows the keys of the open file or of the whole project. Search by key or text, or show only the keys with missing messages.
+- A message is saved when you leave its field. `Ctrl+Enter` (`⌘Enter` on macOS) saves and goes to the next language, `Esc` discards the change.
+- `Alt+↑` and `Alt+↓` go through the keys in the list, `Ctrl+F` (`⌘F` on macOS) goes to the search.
 
-- **From code:** Go to Definition (<kbd>F12</kbd> or <kbd>Cmd/Ctrl</kbd>+click) on a key opens its entry in the locale file for your display language. Find All References (<kbd>Shift</kbd>+<kbd>F12</kbd>) lists every usage across the workspace.
-- **From a locale file:** Go to Definition on a key opens a peek list of its usages in code. Find All References shows the same usages, plus the key itself.
-- Keys are resolved the same way as for annotations, including `withPrefix` calls, `regex.usageMatchAppend` patterns, key literals and namespaces.
+You can leave comments, approve a translation, or request a change with a suggestion. Reviews are saved in `.vscode/i18n-ally-reviews.yml`, so you can commit them and share them with your team.
 
-The first usage lookup scans the workspace, with a status bar message while it runs. Later lookups use a cache that is updated when you save a file. To exclude folders from the scan, use `i18n-ally.usage.scanningIgnore`. If files change outside the editor (for example after switching branches), run **i18n Ally: Refresh usage report**.
+![The editor with a message in four languages and a review that suggests a change](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/editor.png?raw=true)
 
-## Extracting hard-coded strings
+### Overview of the project
+
+The i18n Ally icon in the activity bar opens these views:
+
+- **Current file**: the keys that the open file uses, keys that were not found, and hard-coded strings.
+- **Progress**: how much of each language is translated, and which messages are missing.
+- **Tree**: all messages. You can edit, translate, rename and delete them here.
+- **Usage Report**: which keys are in use, not in use, or missing. Press refresh to scan the workspace.
+
+![Tree view with the translations of a key](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/manage.png?raw=true)
+
+### Navigation
+
+- **From code**: Go to Definition (<kbd>F12</kbd>, or <kbd>Cmd/Ctrl</kbd>+click) opens the key in the locale file of your display language. Find All References (<kbd>Shift</kbd>+<kbd>F12</kbd>) lists its usages in the workspace.
+- **From a locale file**: Go to Definition lists the usages of the key in code. Find All References shows the same usages and the key itself.
+
+The first lookup scans the workspace. Later lookups use a cache that is updated when you save a file. If files change outside the editor, for example after you switch branches, run **i18n Ally: Refresh usage report**. Use `i18n-ally.usage.scanningIgnore` to leave folders out of the scan.
+
+### Machine translation
+
+Translate one message from the hover, the quick fixes or the editor, or all missing messages of a language from the **Progress** view. `i18n-ally.translate.engines` sets the services. They are tried in order until one works.
+
+| Engine           | Settings (`i18n-ally.translate.*`)                            |
+| ---------------- | ------------------------------------------------------------- |
+| `google`         | The default. `google.apiKey` is optional                      |
+| `google-cn`      | None                                                          |
+| `deepl`          | `deepl.apiKey`, and `deepl.useFreeApiEntry` for the free plan |
+| `libretranslate` | `libre.apiRoot`, by default `http://localhost:5000`           |
+| `openai`         | `openai.apiKey`, `openai.apiRoot`, `openai.apiModel`          |
+| `baidu`          | `baidu.appid`, `baidu.apiSecret`                              |
+
+Put API keys in your user settings, not in the settings of the project, so that you do not commit them. To check translations before they are written to the locale files, turn on `i18n-ally.translate.saveAsCandidates`.
+
+### Missing translations
+
+Keys without a translation in your display language are listed in the Problems panel, with quick fixes to translate or edit them.
+
+![Problems panel with two missing translations](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/problems.png?raw=true)
+
+If your code has strings that look like keys but are not, set `i18n-ally.ignoreMissingKeys` to `true`. Keys that do not exist in your locale files then get no annotation, hover or problem. To turn off all problems, use `i18n-ally.problems.disabled`.
+
+### Extracting hard-coded strings
 
 Select a text in a script or template and pick **🌍 Extract text into i18n messages** from the quick fixes (<kbd>Cmd/Ctrl</kbd>+<kbd>.</kbd>) to move it to your locale files. The **Hard-coded strings** section of the **Current file** view lists all the texts found in the open file.
 
-| Setting | Description |
-| --- | --- |
-| `i18n-ally.extract.autoDetect` | Mark hard-coded strings whenever you open a supported file |
-| `i18n-ally.extract.keygenStrategy`, `i18n-ally.extract.keygenStyle` | How the key is made from the text |
-| `i18n-ally.extract.keyPrefix`, `i18n-ally.extract.keyMaxLength` | The prefix and the maximum length of the key |
-| `i18n-ally.extract.targetPickingStrategy` | Which locale file the text goes to |
-| `i18n-ally.extract.ignored`, `i18n-ally.extract.ignoredByFiles` | Texts to ignore |
-| `i18n-ally.extract.parsers.html`, `i18n-ally.extract.parsers.babel` | [Options](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/src/extraction/parsers/options.ts) for finding texts |
-| `i18n-ally.refactor.templates` | What replaces the text in the code |
+| Setting (`i18n-ally.*`)                         | Description                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `extract.autoDetect`                            | Mark hard-coded strings whenever you open a supported file                                                                      |
+| `extract.keygenStrategy`                        | How the key is made: `slug` (from the text), `random`, `empty` or `source` (the text itself)                                    |
+| `extract.keygenStyle`                           | The case of the key, such as `camelCase` or `snake_case`                                                                        |
+| `extract.keyPrefix`, `extract.keyMaxLength`     | The prefix and the maximum length of the key. The prefix can contain `{fileName}` and `{fileNameWithoutExt}`                    |
+| `extract.targetPickingStrategy`                 | Which locale file the text goes to when there are several                                                                       |
+| `extract.ignored`, `extract.ignoredByFiles`     | Texts to ignore                                                                                                                 |
+| `extract.parsers.html`, `extract.parsers.babel` | [Options](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/src/extraction/parsers/options.ts) for finding texts |
+| `refactor.templates`                            | What replaces the text in the code, for example `t('{key}')`                                                                    |
 
-## withPrefix
+### Keys in plain strings
+
+A quoted string that matches an existing key counts as a usage of the key, even when it is not passed to a translation function:
 
 ```ts
-/**
- * Creates a helper that combines a translation key prefix with a suffix key,
- * returning a fully typed literal string.
- *
- * Autocomplete for `key` is limited to the valid suffixes for the provided
- * `prefix`.
- *
- * @example
- *   const prefix = withPrefix(
- *     "pages.travel.steps.preferences.sections.car_service",
- *   );
- *   const key = prefix("banner"); // "pages.travel.steps.preferences.sections.car_service.banner"
- */
-export const withPrefix =
-  <TPrefix extends TranslationKeyPrefix>(prefix: TPrefix) =>
-  <TKey extends TranslationKeySuffix<TPrefix>>(
-    key: TKey,
-  ): `${TPrefix}.${TKey}` => {
-    return `${prefix}.${key}` as `${TPrefix}.${TKey}`;
-  };
+const text = enabled
+  ? "pages.wallet.alert_on" // detected
+  : "pages.wallet.alert_off"; // detected
 ```
 
-<p align="center">
-<a href="https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann" target="__blank"><img src="https://img.shields.io/visual-studio-marketplace/v/RobertOstermann.i18n-ally-ostermann?color=blue&amp;label=VS%20Code%20Marketplace&logo=visual-studio-code" alt="Visual Studio Marketplace Version" /></a>
-<a href="https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann" target="__blank"><img src="https://img.shields.io/visual-studio-marketplace/d/RobertOstermann.i18n-ally-ostermann?color=4bdbe3" alt="Visual Studio Marketplace Downloads" /></a>
-<a href="https://marketplace.visualstudio.com/items?itemName=RobertOstermann.i18n-ally-ostermann" target="__blank"><img src="https://img.shields.io/visual-studio-marketplace/i/RobertOstermann.i18n-ally-ostermann?color=63ba83" alt="Visual Studio Marketplace Installs" /></a>
-<br/>
-<a href="https://github.com/RobertOstermann/vscode-i18n-ally" target="__blank"><img src="https://img.shields.io/github/last-commit/RobertOstermann/vscode-i18n-ally?color=c977be" alt="GitHub last commit" /></a>
-<a href="https://github.com/RobertOstermann/vscode-i18n-ally/issues" target="__blank"><img src="https://img.shields.io/github/issues/RobertOstermann/vscode-i18n-ally?color=a38eed" alt="GitHub issues" /></a>
-<a href="https://github.com/RobertOstermann/vscode-i18n-ally" target="__blank"><img alt="GitHub stars" src="https://img.shields.io/github/stars/RobertOstermann/vscode-i18n-ally?style=social"></a>
-</p>
+Only keys that contain a `.` and exist in your locale files are matched, so other strings are not affected. Set `i18n-ally.usage.detectKeyLiterals` to `false` to turn this off.
 
-<h3 align='center'>Inline Annotations</h3>
+Keys that are built at runtime, such as `` `pages.${name}` ``, cannot be detected. List them in `i18n-ally.keysInUse` so that the usage report does not call them unused.
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/annotation.png?raw=true)
+### withPrefix
 
-<h3 align='center'>Hover and Direct Actions</h3>
+If many keys share a prefix, you can set it once. The extension finds variables that are assigned from a function named `withPrefix`, and resolves the full key wherever you call them:
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/hover.png?raw=true)
+```ts
+const t = withPrefix("pages.travel.preferences");
 
-<h3 align='center'>Manage All Translations in One Place</h3>
+t("banner"); // pages.travel.preferences.banner
+```
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/manage.png?raw=true)
+The function is not part of the extension, so add it to your project:
 
-<h3 align='center'>Extract Translations from Code</h3>
+```ts
+export const withPrefix = (prefix: string) => (key: string) =>
+  `${prefix}.${key}`;
+```
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/extract.png?raw=true)
+<details>
+<summary>A typed version, with autocomplete for the keys</summary>
 
-<h3 align='center'>Report Missing Translations</h3>
+`TranslationKey` is the union of your keys, which your i18n library or a small type can provide.
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/problems.png?raw=true)
+```ts
+type TranslationKeySuffix<TPrefix extends string> =
+  TranslationKey extends infer TKey
+    ? TKey extends `${TPrefix}.${infer TSuffix}`
+      ? TSuffix
+      : never
+    : never;
 
-<h3 align='center'>Machine Translation</h3>
+export const withPrefix =
+  <TPrefix extends string>(prefix: TPrefix) =>
+  <TKey extends TranslationKeySuffix<TPrefix>>(key: TKey) =>
+    `${prefix}.${key}` as `${TPrefix}.${TKey}`;
+```
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/refactor_translate.png?raw=true)
+</details>
 
-<h3 align='center'>Annotations for JSON and YAML</h3>
+## Supported frameworks and formats
 
-![](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/screenshots/locale-annotation.png?raw=true)
+The framework is detected from the dependencies of your project. To choose it yourself, use `i18n-ally.enabledFrameworks`.
 
-<h3 align="center">General Features</h3>
+| Area       | Frameworks                                                                       |
+| ---------- | -------------------------------------------------------------------------------- |
+| Vue        | vue-i18n and similar, `<i18n>` blocks in single file components, fluent-vue      |
+| React      | react-intl, react-i18next, next-intl, next-international, next-translate, Lingui |
+| Angular    | ngx-translate, Transloco                                                         |
+| JavaScript | i18next, i18next for Shopify, Svelte, Ember, Polyglot, Globalize, i18n Tag       |
+| PHP        | Laravel, Gettext, Joomla                                                         |
+| Other      | Flutter, Ruby on Rails, Jekyll, SAP UI5, Chrome extensions, VS Code extensions   |
 
-- Supports multi-root workspaces
-- Supports remote development
-- Supports numerous popular frameworks
-- Supports linked locale messages
-- Uses i18n for the extension itself, of course. [Translation List](https://github.com/RobertOstermann/vscode-i18n-ally#-multilingual-support)
+| Format                                          | Support        |
+| ----------------------------------------------- | -------------- |
+| JSON, YAML, JSON5, INI, Java properties, Fluent | Read and write |
+| PO, PHP, JavaScript, TypeScript                 | Read only      |
 
+JSON, YAML and JSON5 are on by default, and some frameworks choose their own format. For other formats, list them in `i18n-ally.enabledParsers`, for example `["json", "ts"]`. JavaScript and TypeScript locale files are run to read them.
 
-## 🌍 Multilingual Support
+The [examples](https://github.com/RobertOstermann/vscode-i18n-ally/tree/develop/examples) folder has a small project for most frameworks.
 
-This extension itself supports i18n as well. It will be auto-matched to the display language you use in your VS Code editor. We currently support the following languages.
+### Custom frameworks
 
-| Language | Maintainer | Contributors |
-| --- | --- | --- |
-| English    | @antfu          | @rubjo, @EdRands |
-| Simplified Chinese (简体中文)  | @antfu           |       |
-| Traditional Chinese (繁體中文)  | @antfu           |       |
-| Norwegian (Norsk)  |  | @rubjo       |
-| Spanish (Español) |  | @Baltimer |
-| Japanese (日本語) |  | @isdh |
-| Dutch (Nederlands) |  | @Niekvdm, @Excalibaard |
-| Portuguese (Brazilian)  |  | @Ibcs16 |
-| French (Français) |  | @Nicoxx45, @eri, @FrankSAURET |
-| Swedish (Svenska) | @vladdeSV |  |
-| Ukrainian (Українська) |  | @uhodav |
-| Russian (Русский) |  | @uhodav |
-| German (Deutsch) | @alexanderniebuhr | |
-| Thai (ภาษาไทย) | @watchakorn-18k |  |
-| Turkish (Türkçe) |  | @eri, @dilekerkut |
-| Korean (한국어) |  | @moka-ayumu |
-| Hungarian (Magyar)  | @Cs4K1Sr4C  | @Cs4K1Sr4C  |
+If your framework is not in the list, or you have your own translation function, describe it in `.vscode/i18n-ally-custom-framework.yml`:
 
-> 👨‍💻 If you would like to help a language's translation up to date, feel free to put your name in the **Maintainers** field. I will @mention you when needed. Much appreciated.
+```yaml
+# Where to look for keys
+languageIds:
+  - typescript
+  - typescriptreact
 
-## ❤️ Thanks
+# How keys are used. {key} stands for the key
+usageMatchRegex:
+  - "[^\\w\\d]translate\\(['\"`]({key})['\"`]"
 
-This extension was inspired by think2011/vscode-vue-i18n, it wouldn't exist without @think2011's great work.
+# What an extracted text is replaced with. $1 stands for the key
+refactorTemplates:
+  - translate("$1")
 
-Thanks also to everyone who contributed to the original extension, lokalise/i18n-ally.
+# Set to true to turn off all other frameworks
+monopoly: false
+```
 
-## 📄 License
+To only add a pattern to a supported framework, use `i18n-ally.regex.usageMatchAppend`.
 
-[MIT License](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/LICENSE) © 2021-PRESENT Lokalise
+### File layouts
 
-MIT License © 2019-2020 Anthony Fu
+By default, a locale is a file (`locales/en.json`) or a folder (`locales/en/…`). For anything else, describe the path below the locales folder with `i18n-ally.pathMatcher`:
 
-MIT License © 2018-2019 think2011
+```json
+{
+  "i18n-ally.namespace": true,
+  "i18n-ally.pathMatcher": "{namespaces}/{locale}.json"
+}
+```
+
+You can use `{locale}`, `{namespace}` (one folder or file name), `{namespaces}` (several folders) and `{ext}` (any enabled format). With `i18n-ally.namespace`, the namespace becomes the first part of the key.
+
+## Commands
+
+Open the Command Palette (<kbd>Cmd/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and type "i18n Ally". These are the main ones:
+
+| Command                                                           | What it does                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------- |
+| **Open Editor**                                                   | Edit and review messages in all languages               |
+| **Create a new key**                                              | Add a message                                           |
+| **Insert key**                                                    | Pick a key and insert it at the cursor                  |
+| **Go to next usage**, **Go to previous usage**                    | Jump between the keys of the open file                  |
+| **Change display language**, **Change source language**           | Pick the languages                                      |
+| **Auto-detect locales path**, **Manually configure locales path** | Set the folders with your locale files                  |
+| **Refresh usage report**                                          | Scan the workspace for keys again                       |
+| **Fulfill keys with empty strings**                               | Add missing keys to all locale files, with empty values |
+| **Extract all hard-coded strings (experimental)**                 | Extract every text found in the open file               |
+
+## Settings
+
+The most useful settings. The settings of each feature are described with it above, and all of them are in the settings of VS Code under "i18n Ally".
+
+| Setting (`i18n-ally.*`) | Default          | Description                                                                 |
+| ----------------------- | ---------------- | --------------------------------------------------------------------------- |
+| `localesPaths`          | Detected         | Folders with locale files, relative to the project. Globs are allowed       |
+| `sourceLanguage`        | Display language | The language to translate from                                              |
+| `displayLanguage`       | `en`             | The language to show in code                                                |
+| `ignoredLocales`        | None             | Languages to hide                                                           |
+| `ignoreFiles`           | None             | Globs of locale files to skip                                               |
+| `keystyle`              | Detected         | `nested` or `flat` keys                                                     |
+| `sortKeys`              | `false`          | Sort the keys when a locale file is saved                                   |
+| `indent`, `tabStyle`    | 2, `space`       | Indentation of locale files                                                 |
+| `keepFulfilled`         | `false`          | Always add missing keys to all locale files, with empty values              |
+| `readonly`              | `false`          | Never write to locale files                                                 |
+| `annotations`           | `true`           | Show messages in the code                                                   |
+| `annotationMaxLength`   | 40               | Cut longer messages                                                         |
+| `showFlags`             | `true`           | Show flags next to languages. `localeCountryMap` changes which flag is used |
+| `editor.preferEditor`   | `false`          | Edit messages in the editor instead of an input box                         |
+| `review.enabled`        | `true`           | Comments and reviews                                                        |
+| `contextMenu.disabled`  | `false`          | Add nothing to the context menu of the editor                               |
+| `disabled`              | `false`          | Turn the extension off for the project                                      |
+
+## Troubleshooting
+
+- **Nothing happens in my project.** Look at the output of **i18n Ally** (View > Output). It lists the frameworks, formats and folders in use. If a framework is missing, add it to `i18n-ally.enabledFrameworks`. If no locale files are loaded, check `i18n-ally.localesPaths`.
+- **Keys are shown as missing although they exist.** Check `i18n-ally.keystyle`, and `i18n-ally.pathMatcher` if you use namespaces.
+- **Everything appears twice.** The original i18n Ally is enabled too. Disable one of them.
+
+Is something else wrong, or do you have an idea? [Open an issue](https://github.com/RobertOstermann/vscode-i18n-ally/issues).
+
+## Privacy
+
+The extension collects no data. It uses the network for two things only:
+
+- When you translate a message, its text is sent to the translation service you chose.
+- Pictures of reviewers come from Gravatar, which receives a hash of their email address. Set `i18n-ally.review.enabled` to `false` to turn off reviews.
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/CONTRIBUTING.md) to build and test the extension, and the [changelog](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/CHANGELOG.md) for what is new.
+
+The extension follows the display language of VS Code. To improve a translation, edit its file in [locales](https://github.com/RobertOstermann/vscode-i18n-ally/tree/develop/locales). Thanks to everyone who translated it:
+
+| Language                        | Translators                   |
+| ------------------------------- | ----------------------------- |
+| Chinese, Simplified (简体中文)  | @antfu                        |
+| Chinese, Traditional (繁體中文) | @antfu                        |
+| Dutch (Nederlands)              | @Niekvdm, @Excalibaard        |
+| English                         | @antfu, @rubjo, @EdRands      |
+| French (Français)               | @Nicoxx45, @eri, @FrankSAURET |
+| German (Deutsch)                | @alexanderniebuhr             |
+| Hungarian (Magyar)              | @Cs4K1Sr4C                    |
+| Japanese (日本語)               | @isdh                         |
+| Korean (한국어)                 | @moka-ayumu                   |
+| Norwegian (Norsk)               | @rubjo                        |
+| Portuguese, Brazil (Português)  | @Ibcs16                       |
+| Russian (Русский)               | @uhodav                       |
+| Spanish (Español)               | @Baltimer                     |
+| Swedish (Svenska)               | @vladdeSV                     |
+| Thai (ภาษาไทย)                  | @watchakorn-18k               |
+| Turkish (Türkçe)                | @eri, @dilekerkut             |
+| Ukrainian (Українська)          | @uhodav                       |
+
+## Credits
+
+This is a fork of lokalise/i18n-ally, created by Anthony Fu and maintained by Lokalise and many contributors. That extension was inspired by think2011/vscode-vue-i18n.
+
+## License
+
+[MIT](https://github.com/RobertOstermann/vscode-i18n-ally/blob/develop/LICENSE)
+
+- © 2021-PRESENT Lokalise
+- © 2019-2020 Anthony Fu
+- © 2018-2019 think2011

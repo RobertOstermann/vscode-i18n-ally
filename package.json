@@ -35,6 +35,7 @@
     "checks": "ostermann-scripts checks",
     "codegen:flags": "node scripts/codegen/generate-flags.ts",
     "codegen:translations": "node scripts/codegen/generate-translations.ts",
+    "codegen:translations:generate": "node scripts/codegen/translate-missing.ts",
     "fix": "eslint --fix",
     "preinstall": "npx only-allow npm && node scripts/node-version-checks.ts",
     "lint": "eslint",
@@ -123,12 +124,12 @@
       {
         "command": "i18n-ally.extract-hard-strings-batch",
         "category": "%extname%",
-        "title": "Extract all hard-coded strings (experimental)"
+        "title": "%command.extract_hard_strings_batch%"
       },
       {
         "command": "i18n-ally.detect_hard_strings",
         "category": "%extname%",
-        "title": "Detect hard-coded strings in current file (experimental)"
+        "title": "%command.detect_hard_strings%"
       },
       {
         "command": "i18n-ally.open-url",

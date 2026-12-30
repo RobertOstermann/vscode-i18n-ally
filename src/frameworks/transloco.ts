@@ -11,7 +11,7 @@ export class TranslocoFramework extends Framework {
   display = "Angular Transloco";
 
   detection = {
-    packageJSON: ["@ngneat/transloco"],
+    packageJSON: ["@jsverse/transloco", "@ngneat/transloco"],
   };
 
   languageIds: LanguageId[] = ["javascript", "typescript", "html"];

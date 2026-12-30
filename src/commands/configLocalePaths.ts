@@ -1,10 +1,11 @@
 import fg from "fast-glob";
 import path from "path";
-import { commands, Uri, window, workspace } from "vscode";
+import { commands, window, workspace } from "vscode";
 
 import { Config } from "@/core/config";
 import { i18n } from "@/i18n";
 import type { ExtensionModule } from "@/modules";
+import { slash } from "@/utils/file";
 import { Log } from "@/utils/log";
 
 import { Commands } from "./commands";
@@ -19,35 +20,31 @@ export class ConfigLocalesGuide {
 
     if (result !== okText) return;
 
-    this.config();
+    await this.config();
   }
 
   static async config() {
     const dirs = await this.pickDir();
-    Config.updateLocalesPaths(dirs);
+    if (!dirs.length) return;
 
-    this.success();
+    Config.updateLocalesPaths(dirs);
+    await this.success();
   }
 
   static async pickDir(): Promise<string[]> {
-    const rootPath = workspace.workspaceFolders?.[0]?.uri.path;
-    if (!rootPath) return [];
+    const root = workspace.workspaceFolders?.[0]?.uri;
+    if (!root) return [];
 
     const dirs = await window.showOpenDialog({
-      defaultUri: Uri.file(rootPath),
+      defaultUri: root,
       canSelectFolders: true,
+      canSelectFiles: false,
+      canSelectMany: true,
     });
 
-    if (!dirs) return [];
-
-    return dirs
-      .map((item) => {
-        if (process.platform === "win32")
-          // path on windows will starts with '/'
-          return item.path.slice(1);
-        return item.path;
-      })
-      .map((pa) => path.relative(rootPath, pa).replace(/\\/g, "/"));
+    return (dirs ?? []).map(
+      ({ fsPath }) => slash(path.relative(root.fsPath, fsPath)) || ".",
+    );
   }
 
   static async success() {
@@ -89,7 +86,7 @@ export class ConfigLocalesGuide {
       );
     } else {
       Log.warn(i18n.t("prompt.locales_dir_not_found"), false);
-      this.prompt();
+      await this.prompt();
     }
   }
 }

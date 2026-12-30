@@ -49,5 +49,7 @@ export const workspace = {
   workspaceFolders: [],
 };
 
-export const window = {};
+export const window = {
+  createOutputChannel: () => ({ appendLine: () => undefined }),
+};
 export const commands = {};
