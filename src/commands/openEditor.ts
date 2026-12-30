@@ -6,6 +6,7 @@ import type { CommandOptions } from "@/commands/manipulations/common";
 import { Global } from "@/core/global";
 import { EXT_EDITOR_ID } from "@/meta";
 import type { ExtensionModule } from "@/modules";
+import type { EditTarget } from "@/protocol/messages";
 import { LocaleTreeItem } from "@/views/items/localeTreeItem";
 import { EditorPanel } from "@/webview/panel";
 
@@ -26,7 +27,7 @@ export const openEditorModule: ExtensionModule = (ctx) => {
     let locale: string | undefined;
     let index: number | undefined;
     let isBeside = false;
-    let isEditing = false;
+    let editing: EditTarget | undefined;
     const isNextToCode =
       !EditorPanel.currentPanel &&
       isSupported(window.activeTextEditor?.document);
@@ -54,8 +55,8 @@ export const openEditorModule: ExtensionModule = (ctx) => {
       key = item.keypath;
       locale = item.locale;
       index = item.keyIndex;
-      isEditing = !!item.isEditing;
-      isBeside = !isNil(index) || (isEditing && isNextToCode);
+      editing = item.editing;
+      isBeside = !isNil(index) || (!!editing && isNextToCode);
     }
 
     if (!key) return;
@@ -65,7 +66,7 @@ export const openEditorModule: ExtensionModule = (ctx) => {
       isBeside ? ViewColumn.Two : undefined,
     );
     panel.sendCurrentFileContext();
-    panel.openKey(key, locale, index, isEditing);
+    panel.openKey(key, locale, index, editing);
   };
 
   const updateContext = (document?: TextDocument) => {

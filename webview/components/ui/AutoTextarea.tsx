@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef } from "react";
 
 const fitHeight = (textarea: HTMLTextAreaElement) => {
   textarea.style.height = "auto";
@@ -12,10 +12,12 @@ const fitHeight = (textarea: HTMLTextAreaElement) => {
 /** A textarea that is as high as its text. */
 export const AutoTextarea = ({
   className,
+  ref: outerRef,
   value,
   ...props
 }: ComponentProps<"textarea">) => {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(outerRef, () => ref.current!, []);
 
   useLayoutEffect(() => {
     if (ref.current) fitHeight(ref.current);

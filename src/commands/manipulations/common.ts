@@ -4,6 +4,7 @@ import { CurrentFile } from "@/core/currentFile";
 import { Global } from "@/core/global";
 import type { LocaleNode, LocaleRecord, Node } from "@/core/nodes";
 import { i18n } from "@/i18n";
+import type { EditTarget } from "@/protocol/messages";
 import { LocaleTreeItem } from "@/views/items/localeTreeItem";
 import { ProgressSubmenuItem } from "@/views/items/progressSubmenuItem";
 
@@ -13,8 +14,8 @@ export interface CommandOptions {
   from?: string;
   locales?: string[];
   keyIndex?: number;
-  /** Puts the cursor in the message when the editor opens */
-  isEditing?: boolean;
+  /** What gets the cursor when the editor opens */
+  editing?: EditTarget;
 }
 
 export function getNodeOrRecord(

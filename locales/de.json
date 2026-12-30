@@ -179,7 +179,6 @@
   "prompt.delete_key": "Sind Sie sicher, dass Sie den Schlüssel \"{0}\" aus allen Übersetzungen entfernen wollen?\n\nDieser Vorgang kann nicht rückgängig gemacht werden.",
   "prompt.delete_keys_not_in_use": "Sind Sie sicher, dass Sie {0} Schlüssel, die nicht verwendet werden, entfernen möchten?\n\nDieser Vorgang kann nicht rückgängig gemacht werden.",
   "prompt.donate": "Spenden",
-  "prompt.edit_key_in_locale": "{1} | Schlüssel {0} bearbeiten",
   "prompt.enter_file_path_to_store_key": "Dateipfad für Schlüssel \"{0}\" festlegen",
   "prompt.enter_key_path": "Schlüsselpfad für \"{0}\" eingeben",
   "prompt.enter_new_keypath": "Neuen Schlüsselpfad festlegen",

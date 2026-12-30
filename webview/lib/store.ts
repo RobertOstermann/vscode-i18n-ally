@@ -45,7 +45,7 @@ export const updateState = (
     Pick<
       EditorState,
       | "activeLocale"
-      | "isFocusRequested"
+      | "focusRequest"
       | "isMissingOnly"
       | "isSidebarOpen"
       | "query"
@@ -93,7 +93,7 @@ export const connect = () => {
     if (
       isNarrow() &&
       state.openKey &&
-      (!previous.openKey || state.isFocusRequested)
+      (!previous.openKey || state.focusRequest)
     )
       updateState({ isSidebarOpen: false });
 

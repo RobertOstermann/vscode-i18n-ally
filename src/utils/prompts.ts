@@ -7,25 +7,6 @@ import { Global } from "@/core/global";
 import type { DetectionResult } from "@/core/types";
 import { i18n } from "@/i18n";
 
-import { decorateLocale } from "./unicodeDecorator";
-
-export async function promptEdit(
-  keypath: string,
-  locale: string,
-  value?: string,
-) {
-  const result = await window.showInputBox({
-    value: value?.replace(/\n/g, "\\n"),
-    prompt: i18n.t(
-      "prompt.edit_key_in_locale",
-      keypath,
-      decorateLocale(locale),
-    ),
-    ignoreFocusOut: true,
-  });
-  return result?.replace(/\\n/g, "\n");
-}
-
 export async function promptKeys(
   text: string,
   locale = Config.displayLanguage,

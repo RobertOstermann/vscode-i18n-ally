@@ -45,11 +45,11 @@ describe("reduceMessage", () => {
 
   it("asks for the focus until the message has it", () => {
     const edit = open("a");
-    if (edit.type === "route") edit.data.isEditing = true;
-    expect(run(open("a")).isFocusRequested).toBe(false);
+    if (edit.type === "route") edit.data.editing = "candidate";
+    expect(run(open("a")).focusRequest).toBeUndefined();
     // the key is sent again when the locale files load
-    expect(run(edit, open("a")).isFocusRequested).toBe(true);
-    expect(run(edit, open("b")).isFocusRequested).toBe(false);
+    expect(run(edit, open("a")).focusRequest).toBe("candidate");
+    expect(run(edit, open("b")).focusRequest).toBeUndefined();
   });
 
   it("keeps the active locale when another key opens", () => {

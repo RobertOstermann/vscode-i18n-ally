@@ -179,7 +179,6 @@
   "prompt.delete_key": "您確定要從所有語言中刪除 \"{0}\" 嗎？\n\n此操作無法撤消。",
   "prompt.delete_keys_not_in_use": "確定要刪除未被使用的{0}條文案嗎？",
   "prompt.donate": "捐贈",
-  "prompt.edit_key_in_locale": "{1} | 編輯 \"{0}\" 的文案",
   "prompt.enter_file_path_to_store_key": "輸入存儲文案 \"{0}\" 的檔案路徑",
   "prompt.enter_key_path": "輸入保存路徑 - \"{0}\"",
   "prompt.enter_new_keypath": "輸入新的路徑",

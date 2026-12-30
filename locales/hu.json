@@ -179,7 +179,6 @@
   "prompt.delete_key": "Biztosan eltávolítja a(z) \"{0}\" kulcsot az összes nyelvi területről?\n\nEz a művelet nem vonható vissza.",
   "prompt.delete_keys_not_in_use": "Biztosan eltávolítja azokat a kulcsokat ({0} darabot), amelyeket nem használnak?\n\nEz a művelet nem vonható vissza.",
   "prompt.donate": "Adományozás",
-  "prompt.edit_key_in_locale": "{1} | A(z) \"{0}\" kulcs szerkesztése",
   "prompt.enter_file_path_to_store_key": "Írja be a fájl elérési útvonalát a(z) \"{0}\" kulcs tárolásához",
   "prompt.enter_key_path": "Adja meg a(z) \"{0}\" kulcs elérési útvonalát",
   "prompt.enter_new_keypath": "Adja meg az új kulcs elérési útvonalát",

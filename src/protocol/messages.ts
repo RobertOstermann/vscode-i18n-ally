@@ -60,6 +60,9 @@ export interface LocaleReview {
   comments?: ReviewComment[];
 }
 
+/** The message itself, or the translation that is suggested for it. */
+export type EditTarget = "message" | "candidate";
+
 export interface OpenKeyData {
   keypath: string;
   /** The locale to put the focus on */
@@ -68,8 +71,8 @@ export interface OpenKeyData {
   reviews: Partial<ReviewData["reviews"][string]>;
   /** Which of the keys in the context it is, when it was opened from there */
   keyIndex?: number;
-  /** Puts the cursor in the message of `locale` */
-  isEditing?: boolean;
+  /** What to edit in `locale`, it gets the cursor */
+  editing?: EditTarget;
 }
 
 export interface RecordTarget {
@@ -120,6 +123,6 @@ export type WebviewMessage =
       type: "review.resolve" | "review.apply-suggestion";
       commentId: string;
     } & RecordTarget)
-  | ({
-      type: "translation.apply" | "translation.edit" | "translation.discard";
-    } & RecordTarget);
+  /** `text` is there when the user changed the translation */
+  | ({ type: "translation.apply"; text?: string } & RecordTarget)
+  | ({ type: "translation.discard" } & RecordTarget);

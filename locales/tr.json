@@ -179,7 +179,6 @@
   "prompt.delete_key": "\"{0}\" adlı çeviri anahtarını tüm dillerden kaldırmak istediğinize emin misiniz?\n\nBu işlem geriye ALINAMAZ.",
   "prompt.delete_keys_not_in_use": "Kullanımda olmayan {0} çeviri anahtarını kaldırmak istediğinize emin misiniz?\n\nBu işlem geriye ALINAMAZ.",
   "prompt.donate": "Bağış",
-  "prompt.edit_key_in_locale": ".{1} | Anahtar düzenleniyor \"{0}\"",
   "prompt.enter_file_path_to_store_key": "\"{0}\" anahtarının kaydedileceği dosya alanını girin",
   "prompt.enter_key_path": "{0} için anahtar alanını girin",
   "prompt.enter_new_keypath": "Yeni anahtar alanını girin",

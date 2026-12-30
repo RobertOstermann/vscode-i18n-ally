@@ -179,7 +179,6 @@
   "prompt.delete_key": "Are you sure to remove key \"{0}\" from all locales?\n\nThis operation can NOT be undone.",
   "prompt.delete_keys_not_in_use": "Are you sure you want to remove {0} keys that are not in use?\n\nThis operation can NOT be undone.",
   "prompt.donate": "Donate",
-  "prompt.edit_key_in_locale": "{1} | Editing key \"{0}\"",
   "prompt.enter_file_path_to_store_key": "Enter the file path to store key \"{0}\"",
   "prompt.enter_key_path": "Enter the keypath for \"{0}\"",
   "prompt.enter_new_keypath": "Enter the new keypath",

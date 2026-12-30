@@ -179,7 +179,6 @@
   "prompt.delete_key": "¿Está seguro de eliminar la clave \"{0}\" de todos los locales?\n\nEsta operación no puede deshacerse.",
   "prompt.delete_keys_not_in_use": "¿Estás seguro de que quieres quitar {0} llaves que no están en uso?\n\nEsta operación no puede deshacerse.",
   "prompt.donate": "Donar",
-  "prompt.edit_key_in_locale": "{1} | Editando clave \"{0}\"",
   "prompt.enter_file_path_to_store_key": "Introduzca la ruta del archivo para almacenar la clave \"{0}\"",
   "prompt.enter_key_path": "Introduzca la ruta de la clave para \"{0}\"",
   "prompt.enter_new_keypath": "Introduzca la nueva ruta de acceso",

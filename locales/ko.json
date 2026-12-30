@@ -179,7 +179,6 @@
   "prompt.delete_key": "모든 로케일에서 \"{0}\" 키를 제거하시겠습니까?\n\n이 작업은 되돌릴 수 없습니다.",
   "prompt.delete_keys_not_in_use": "사용하지 않는 {0} 키를 제거하시겠습니까?\n\n이 작업은 되돌릴 수 없습니다.",
   "prompt.donate": "기부",
-  "prompt.edit_key_in_locale": "{1} | \n키 \"{0}\" 수정 중",
   "prompt.enter_file_path_to_store_key": "키 \"{0}\"을(를) 저장할 파일 경로를 입력하십시오.",
   "prompt.enter_key_path": "\"{0}\"에 대한 키 경로를 입력하십시오.",
   "prompt.enter_new_keypath": "새 키 경로 입력",

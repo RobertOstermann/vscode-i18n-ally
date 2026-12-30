@@ -179,7 +179,6 @@
   "prompt.delete_key": "Êtes-vous sûr de supprimer la clé « {0} » de toutes les locales ?\n\nCette opération ne peut PAS être annulée.",
   "prompt.delete_keys_not_in_use": "Souhaitez-vous réellement supprimer {0} clé(s) n'étant pas utilisée(s) ?",
   "prompt.donate": "Faire un don",
-  "prompt.edit_key_in_locale": "{1} | Édition de la clé « {0} »",
   "prompt.enter_file_path_to_store_key": "Entrer le chemin du fichier où stocker la clé « {0} »",
   "prompt.enter_key_path": "Entrer le chemin de la clé pour « {0} »",
   "prompt.enter_new_keypath": "Entrer le nouveau chemin des clés",

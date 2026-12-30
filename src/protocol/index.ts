@@ -160,13 +160,7 @@ export class Protocol {
         await Global.reviews.applyTranslationCandidate(
           message.keypath,
           message.locale,
-        );
-        break;
-
-      case "translation.edit":
-        await Global.reviews.promptEditTranslation(
-          message.keypath,
-          message.locale,
+          message.text,
         );
         break;
 

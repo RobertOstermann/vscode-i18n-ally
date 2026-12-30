@@ -10,6 +10,7 @@ import type { ExtensionModule } from "@/modules";
 import { ReviewTranslationCandidates } from "@/views/items/reviewTranslationCandidates";
 
 import { Commands } from "./commands";
+import type { CommandOptions } from "./manipulations/common";
 
 export const reviewModule: ExtensionModule = () => {
   return [
@@ -63,12 +64,14 @@ export const reviewModule: ExtensionModule = () => {
           Discard,
         );
 
-        if (result === EditApply)
-          await Global.reviews.promptEditTranslation(
-            candidate.keypath,
-            candidate.locale,
-          );
-        else if (result === Apply)
+        if (result === EditApply) {
+          const options: CommandOptions = {
+            keypath: candidate.keypath,
+            locale: candidate.locale,
+            editing: "candidate",
+          };
+          await commands.executeCommand(Commands.open_in_editor, options);
+        } else if (result === Apply)
           await Global.reviews.applyTranslationCandidate(
             candidate.keypath,
             candidate.locale,

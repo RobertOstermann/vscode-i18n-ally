@@ -20,7 +20,7 @@ export async function editKey(item?: LocaleTreeItem | CommandOptions) {
       node.type === "record"
         ? node.locale
         : displayLocale || Config.displayLanguage,
-    isEditing: true,
+    editing: "message",
   };
   await commands.executeCommand(Commands.open_in_editor, options);
 }

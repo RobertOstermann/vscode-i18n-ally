@@ -1,6 +1,7 @@
 import { AutoTextarea } from "@webview/components/ui/AutoTextarea";
 import { Badge } from "@webview/components/ui/Badge";
 import { IconButton } from "@webview/components/ui/IconButton";
+import { focusEnd } from "@webview/lib/focusEnd";
 import { getLocaleName } from "@webview/lib/format";
 import { updateState, useEditorState } from "@webview/lib/store";
 import { useDraft } from "@webview/lib/useDraft";
@@ -55,7 +56,7 @@ export const RecordEditor = ({
   review?: LocaleReview;
 }) => {
   const t = useTranslate();
-  const { config, isFocusRequested } = useEditorState();
+  const { config, focusRequest } = useEditorState();
   const [isReviewing, setIsReviewing] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -69,20 +70,21 @@ export const RecordEditor = ({
     if (isActive) cardRef.current?.scrollIntoView({ block: "nearest" });
   }, [isActive]);
 
-  // and ask to edit the message there
+  // and ask to edit the message there, or the translation that is suggested
+  const candidate = review?.translation_candidate;
+  const isEditRequested = isActive && !!focusRequest;
+  const isCandidateRequested =
+    isEditRequested && focusRequest === "candidate" && !!candidate;
+  const isMessageRequested = isEditRequested && !isCandidateRequested;
+
   useEffect(() => {
-    if (!isActive || !isFocusRequested) return;
-    const textarea = cardRef.current?.querySelector<HTMLTextAreaElement>(
-      "textarea[data-message]",
-    );
-    textarea?.focus();
-    textarea?.setSelectionRange(textarea.value.length, textarea.value.length);
-    updateState({ isFocusRequested: false });
-  }, [isActive, isFocusRequested]);
+    if (!isMessageRequested) return;
+    focusEnd(cardRef.current?.querySelector("textarea"));
+    updateState({ focusRequest: undefined });
+  }, [isMessageRequested]);
 
   const isSource = locale === config.sourceLanguage;
   const isDisplay = locale === config.displayLanguage && !isSource;
-  const candidate = review?.translation_candidate;
   const comments = (review?.comments ?? []).filter((i) => !i.resolved);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -184,7 +186,11 @@ export const RecordEditor = ({
       )}
 
       {candidate && (
-        <TranslationCandidate candidate={candidate} record={record} />
+        <TranslationCandidate
+          candidate={candidate}
+          isEditRequested={isCandidateRequested}
+          record={record}
+        />
       )}
 
       {config.review &&

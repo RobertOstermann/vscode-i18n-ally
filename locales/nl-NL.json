@@ -179,7 +179,6 @@
   "prompt.delete_key": "Weet je zeker dat je de sleutel \"{0}\" uit alle locales wilt verwijderen?\n\nDeze actie kan NIET ongedaan worden gemaakt.",
   "prompt.delete_keys_not_in_use": "Weet je het zeker dat je {0} ongebruikte sleutels wilt verwijderen?",
   "prompt.donate": "donatie",
-  "prompt.edit_key_in_locale": "{1} | Bewerken van sleutel \"{0}\"",
   "prompt.enter_file_path_to_store_key": "Vul het bestands pad in om de sleutel op te slaan \"{0}\"",
   "prompt.enter_key_path": "Voer het sleutel pad in voor \"{0}\"",
   "prompt.enter_new_keypath": "Voer een nieuw sleutel pad in",

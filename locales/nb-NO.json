@@ -179,7 +179,6 @@
   "prompt.delete_key": "Er du sikker på at du vil fjerne nøkkelen \"{0}\" fra alle oversettelser?\n\nDenne operasjonen kan IKKE angres.",
   "prompt.delete_keys_not_in_use": "Er du sikker på at du vil fjerne {0} nøkler som ikke er i bruk?\n\nDenne operasjonen kan IKKE angres.",
   "prompt.donate": "Doner",
-  "prompt.edit_key_in_locale": "{1} | Redigerer nøkkel \"{0}\"",
   "prompt.enter_file_path_to_store_key": "Skriv filbanen for å lagre nøkkel \"{0}\"",
   "prompt.enter_key_path": "Skriv nøkkelbanen for \"{0}\"",
   "prompt.enter_new_keypath": "Skriv den nye nøkkelbanen",

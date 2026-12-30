@@ -179,7 +179,6 @@
   "prompt.delete_key": "Är du säker på att du vill ta bort nyckeln \"{0}\" från alla locale-filer?\n\nDetta går INTE att ångra.",
   "prompt.delete_keys_not_in_use": "Är du säker på att du vill ta bort {0} nycklar som inte används?\n\nDetta går INTE att ångra.",
   "prompt.donate": "Donera",
-  "prompt.edit_key_in_locale": "{1} | Ändrar nyckel \"{0}\"",
   "prompt.enter_file_path_to_store_key": "Ange filsökväg för att spara nyckel \"{0}\"",
   "prompt.enter_key_path": "Ange nyckelsökvägen för \"{0}\"",
   "prompt.enter_new_keypath": "Ange ny nyckelsökväg",

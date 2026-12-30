@@ -24,6 +24,7 @@ import { EXT_EDITOR_ID } from "@/meta";
 import { Protocol } from "@/protocol";
 import type {
   EditorContext,
+  EditTarget,
   KeySummary,
   NavigateKeyData,
   WebviewMessage,
@@ -216,7 +217,12 @@ export class EditorPanel {
     });
   }
 
-  openKey(keypath: string, locale?: string, index?: number, isEditing = false) {
+  openKey(
+    keypath: string,
+    locale?: string,
+    index?: number,
+    editing?: EditTarget,
+  ) {
     const node = CurrentFile.loader.getNodeByKey(keypath, true);
     if (!node) {
       if (this._editingKey !== keypath)
@@ -234,7 +240,7 @@ export class EditorPanel {
         records: CurrentFile.loader.getShadowLocales(node),
         reviews: Global.reviews.getReviews(keypath),
         keyIndex: index,
-        isEditing,
+        editing,
       },
     });
   }

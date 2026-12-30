@@ -9,7 +9,6 @@ import { EventEmitter, workspace } from "vscode";
 import { FILEWATCHER_TIMEOUT } from "@/meta";
 import { cleanObject } from "@/utils/cleanObject";
 import { Log } from "@/utils/log";
-import { promptEdit } from "@/utils/prompts";
 
 import { Config } from "./config";
 import { CurrentFile } from "./currentFile";
@@ -142,16 +141,6 @@ export class Reviews {
     save?: boolean,
   ) {
     await this.set(key, "translation_candidate", undefined, locale, save);
-  }
-
-  async promptEditTranslation(key: string, locale: string) {
-    const tc = this.getTranslationCandidate(key, locale);
-    if (!tc)
-      throw new ReferenceError(
-        `No translation candidate found for ${key} on ${locale}`,
-      );
-    const value = await promptEdit(key, locale, tc.text);
-    if (value) await this.applyTranslationCandidate(key, locale, value);
   }
 
   /** Keeps the description, comments and translations of a renamed key. */

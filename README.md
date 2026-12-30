@@ -64,6 +64,7 @@ Run **i18n Ally: Open Editor**, or use its button in the title of the **Tree** a
 
 - The list shows the keys of the open file or of the whole project. Search by key or text, or show only the keys with missing messages.
 - A message is saved when you leave its field. `Ctrl+Enter` (`⌘Enter` on macOS) saves and goes to the next language, `Esc` discards the change.
+- Change a suggested translation before you apply it. `Ctrl+Enter` applies it, `Esc` cancels.
 - `Alt+↑` and `Alt+↓` go through the keys in the list, `Ctrl+F` (`⌘F` on macOS) goes to the search.
 
 You can leave comments, approve a translation, or request a change with a suggestion. Reviews are saved in `.vscode/i18n-ally-reviews.yml`, so you can commit them and share them with your team.

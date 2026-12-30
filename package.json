@@ -184,8 +184,7 @@
       {
         "command": "i18n-ally.open-in-editor",
         "category": "%extname%",
-        "title": "%command.open_in_editor%",
-        "icon": "$(window)"
+        "title": "%command.open_in_editor%"
       },
       {
         "command": "i18n-ally.open-editor",
@@ -1044,11 +1043,6 @@
         }
       ],
       "view/item/context": [
-        {
-          "command": "i18n-ally.open-in-editor",
-          "when": "view =~ /i18n-ally-locales/ && viewItem =~ /open-in-editor/",
-          "group": "inline@1"
-        },
         {
           "command": "i18n-ally.open-key",
           "when": "view =~ /i18n-ally-locales/ && viewItem =~ /openable/",

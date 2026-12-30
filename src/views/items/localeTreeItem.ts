@@ -92,7 +92,6 @@ export class LocaleTreeItem extends BaseTreeItem {
     if (!this.editorMode) {
       if (NodeHelper.isTranslatable(this.node)) values.push("translatable");
       if (NodeHelper.isEditable(this.node)) values.push("editable");
-      if (this.node.type !== "tree") values.push("open-in-editor");
     }
 
     return values.join("-");

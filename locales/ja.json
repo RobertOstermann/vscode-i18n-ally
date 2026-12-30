@@ -179,7 +179,6 @@
   "prompt.delete_key": "すべてのロケールからキー \"{0}\" を削除してもよろしいですか？\n\nこの操作は元に戻せません。",
   "prompt.delete_keys_not_in_use": "使用していない {0} キーを削除してもよろしいですか？\n\nこの操作は元に戻せません。",
   "prompt.donate": "寄付する",
-  "prompt.edit_key_in_locale": "{1} | キーを編集する \"{0}\"",
   "prompt.enter_file_path_to_store_key": "ファイルパスをキー\"{0}\"に入力する",
   "prompt.enter_key_path": "\"{0}\"のキーパスを入力してください",
   "prompt.enter_new_keypath": "新しいキーパスを入力する",
